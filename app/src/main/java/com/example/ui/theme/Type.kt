@@ -88,12 +88,12 @@ val FirozaTypography = Typography(
         fontFamily = HindSiliguriFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 12.sp,
-        lineHeight = 16.sp
+        lineHeight = 18.sp
     ),
     labelSmall = TextStyle(
         fontFamily = HindSiliguriFamily,
         fontWeight = FontWeight.Medium,
         fontSize = 11.sp,
-        lineHeight = 14.sp
+        lineHeight = 16.sp
     )
 )

@@ -235,7 +235,11 @@ class SupabaseHttpTransport(
             return AutoCloseable {}
         }
 
-        val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        val scope = CoroutineScope(
+            SupervisorJob() + Dispatchers.IO + kotlinx.coroutines.CoroutineExceptionHandler { _, _ ->
+                onStateChanged(false)
+            }
+        )
         val closed = AtomicBoolean(false)
         val refCounter = AtomicInteger(1)
         var activeSocket: WebSocket? = null
@@ -251,45 +255,49 @@ class SupabaseHttpTransport(
                 delay(delayNow)
                 backoffMs = (backoffMs * 2).coerceAtMost(30_000L)
                 if (!closed.get()) {
-                    val req = Request.Builder()
-                        .url(config.realtimeWebSocketUrl())
-                        .build()
-                    activeSocket = client.newWebSocket(req, object : WebSocketListener() {
-                        override fun onOpen(webSocket: WebSocket, response: Response) {
-                            backoffMs = 2_000L
-                            val joinMsg = JSONObject()
-                                .put("topic", "realtime:public")
-                                .put("event", "phx_join")
-                                .put(
-                                    "payload",
-                                    JSONObject().put(
-                                        "config",
+                    val req = runCatching {
+                        Request.Builder()
+                            .url(config.realtimeWebSocketUrl())
+                            .build()
+                    }.getOrNull() ?: return@launch
+                    activeSocket = runCatching {
+                        client.newWebSocket(req, object : WebSocketListener() {
+                            override fun onOpen(webSocket: WebSocket, response: Response) {
+                                backoffMs = 2_000L
+                                val joinMsg = JSONObject()
+                                    .put("topic", "realtime:public")
+                                    .put("event", "phx_join")
+                                    .put(
+                                        "payload",
                                         JSONObject().put(
-                                            "postgres_changes",
-                                            JSONArray().put(
-                                                JSONObject()
-                                                    .put("event", "*")
-                                                    .put("schema", "public")
+                                            "config",
+                                            JSONObject().put(
+                                                "postgres_changes",
+                                                JSONArray().put(
+                                                    JSONObject()
+                                                        .put("event", "*")
+                                                        .put("schema", "public")
+                                                )
                                             )
                                         )
                                     )
-                                )
-                                .put("ref", refCounter.getAndIncrement().toString())
-                            webSocket.send(joinMsg.toString())
+                                    .put("ref", refCounter.getAndIncrement().toString())
+                                runCatching { webSocket.send(joinMsg.toString()) }
 
-                            heartbeatJob?.cancel()
-                            heartbeatJob = scope.launch {
-                                while (isActive && !closed.get()) {
-                                    delay(25_000L)
-                                    val hb = JSONObject()
-                                        .put("topic", "phoenix")
-                                        .put("event", "heartbeat")
-                                        .put("payload", JSONObject())
-                                        .put("ref", refCounter.getAndIncrement().toString())
-                                    webSocket.send(hb.toString())
+                                heartbeatJob?.cancel()
+                                heartbeatJob = scope.launch {
+                                    while (isActive && !closed.get()) {
+                                        delay(25_000L)
+                                        val hb = JSONObject()
+                                            .put("topic", "phoenix")
+                                            .put("event", "heartbeat")
+                                            .put("payload", JSONObject())
+                                            .put("ref", refCounter.getAndIncrement().toString())
+                                        val sent = runCatching { webSocket.send(hb.toString()) }.getOrDefault(false)
+                                        if (!sent) break
+                                    }
                                 }
                             }
-                        }
 
                         override fun onMessage(webSocket: WebSocket, text: String) {
                             runCatching {
@@ -324,6 +332,7 @@ class SupabaseHttpTransport(
                             if (!closed.get()) scheduleConnect()
                         }
                     })
+                    }.getOrNull()
                 }
             }
         }

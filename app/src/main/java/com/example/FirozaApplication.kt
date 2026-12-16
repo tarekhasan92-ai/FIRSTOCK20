@@ -12,6 +12,8 @@ import com.example.data.remote.SupabaseHttpTransport
 import com.example.data.repository.FirozaRepository
 import com.example.util.AlertNotifier
 import com.example.widget.WidgetUpdater
+import android.util.Log
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -19,7 +21,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 class FirozaApplication : Application() {
-    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val scopeExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.e("FirozaApplication", "Unhandled coroutine error", throwable)
+    }
+    val applicationScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + scopeExceptionHandler)
 
     val database: FirozaDatabase by lazy { FirozaDatabase.getInstance(this) }
     val preferences: AppPreferences by lazy { AppPreferences(this) }
@@ -36,17 +41,17 @@ class FirozaApplication : Application() {
         super.onCreate()
         registerCloudConnectivityObserver()
         applicationScope.launch {
-            repository.ensureSeededAccounts()
-            repository.startCloudRealtimeAndAutoSync()
-            WidgetUpdater.refreshAll(this@FirozaApplication)
+            runCatching { repository.ensureSeededAccounts() }
+            runCatching { repository.startCloudRealtimeAndAutoSync() }
+            runCatching { WidgetUpdater.refreshAll(this@FirozaApplication) }
             val alertsOn = runCatching { preferences.alertsEnabledFlow.first() }.getOrDefault(false)
-            AlertNotifier.schedulePeriodicChecks(this@FirozaApplication, alertsOn)
+            runCatching { AlertNotifier.schedulePeriodicChecks(this@FirozaApplication, alertsOn) }
         }
     }
 
     fun requestWidgetRefresh() {
         applicationScope.launch {
-            WidgetUpdater.refreshAll(this@FirozaApplication)
+            runCatching { WidgetUpdater.refreshAll(this@FirozaApplication) }
         }
     }
 

@@ -60,6 +60,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ImeiUnitEntity
 import com.example.data.local.SupplierPaymentEntity
@@ -282,9 +284,15 @@ fun SupplierDuesScreen(
                                         },
                                         enabled = !busy && quickSup != null && quickPayAmt.isNotBlank(),
                                         shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                         modifier = mod.heightIn(min = 48.dp)
                                     ) {
-                                        Text(str(StrKey.paySupplier))
+                                        Text(
+                                            text = str(StrKey.paySupplier),
+                                            maxLines = 2,
+                                            textAlign = TextAlign.Center,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
                                     }
                                 },
                                 second = { mod ->
@@ -292,11 +300,17 @@ fun SupplierDuesScreen(
                                         OutlinedButton(
                                             onClick = { onNavigateToPurchase(qs.supplier) },
                                             shape = FirozaButtonShape,
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                             modifier = mod.heightIn(min = 48.dp)
                                         ) {
                                             Icon(Icons.Default.Inventory, contentDescription = null, modifier = Modifier.size(16.dp))
-                                            Spacer(Modifier.width(4.dp))
-                                            Text(str(StrKey.receiveStock))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = str(StrKey.receiveStock),
+                                                maxLines = 2,
+                                                textAlign = TextAlign.Center,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
                                 }
@@ -368,10 +382,15 @@ fun SupplierDuesScreen(
                         onClick = { dueOnly = !dueOnly },
                         label = { Text(str(StrKey.dueOnly)) }
                     )
-                    OutlinedButton(onClick = onNavigateToProducts, shape = FirozaButtonShape, modifier = Modifier.heightIn(min = 44.dp)) {
+                    OutlinedButton(
+                        onClick = onNavigateToProducts,
+                        shape = FirozaButtonShape,
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
                         Icon(Icons.Default.Inventory, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(str(StrKey.receiveStock))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(StrKey.receiveStock), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -448,11 +467,12 @@ fun SupplierDuesScreen(
                                             OutlinedButton(
                                                 onClick = { onNavigateToPurchase(sup.supplier) },
                                                 shape = FirozaButtonShape,
-                                                modifier = mod.heightIn(min = 44.dp)
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = mod.heightIn(min = 48.dp)
                                             ) {
                                                 Icon(Icons.Default.Inventory, contentDescription = null, modifier = Modifier.size(16.dp))
                                                 Spacer(Modifier.width(6.dp))
-                                                Text(str(StrKey.quickPurchase))
+                                                Text(str(StrKey.quickPurchase), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                             }
                                         },
                                         second = { mod ->
@@ -460,11 +480,12 @@ fun SupplierDuesScreen(
                                                 OutlinedButton(
                                                     onClick = { purchaseReturnSupplier = sup.supplier },
                                                     shape = FirozaButtonShape,
-                                                    modifier = mod.heightIn(min = 44.dp).testTag("supplier_return_btn_${sup.supplier}")
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                    modifier = mod.heightIn(min = 48.dp).testTag("supplier_return_btn_${sup.supplier}")
                                                 ) {
                                                     Icon(Icons.Default.AssignmentReturn, contentDescription = null, modifier = Modifier.size(16.dp))
                                                     Spacer(Modifier.width(6.dp))
-                                                    Text(str(StrKey.purchaseReturn))
+                                                    Text(str(StrKey.purchaseReturn), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                                 }
                                             } else {
                                                 Spacer(mod)

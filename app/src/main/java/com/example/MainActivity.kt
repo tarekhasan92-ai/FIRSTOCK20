@@ -248,9 +248,9 @@ class MainActivity : ComponentActivity() {
             LaunchedEffect(currentUser?.id, alertsEnabled, pinUnlocked) {
                 val u = currentUser
                 if (u != null && u.active) {
-                    AlertNotifier.schedulePeriodicChecks(appContext, alertsEnabled)
+                    runCatching { AlertNotifier.schedulePeriodicChecks(appContext, alertsEnabled) }
                     if (alertsEnabled && (!securitySettings.hasPin || pinUnlocked)) {
-                        AlertNotifier.evaluateAndNotify(appContext, forceCheck = false)
+                        runCatching { AlertNotifier.evaluateAndNotify(appContext, forceCheck = false) }
                     }
                 }
             }
@@ -549,7 +549,14 @@ private fun FirozaMainShell(
                                         contentDescription = str(route.key)
                                     )
                                 },
-                                label = { Text(str(route.key), maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                label = {
+                                    Text(
+                                        text = str(route.key),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                },
                                 modifier = Modifier.testTag("rail_nav_${route.name.lowercase()}")
                             )
                         }
@@ -972,11 +979,13 @@ private fun FirozaMainShell(
                                     onSaveOverdueDays = { viewModel.setOverdueDaysThreshold(it, doneMsg) },
                                     onToggleAlerts = { enabled ->
                                         viewModel.setAlertsEnabled(enabled, doneMsg)
-                                        AlertNotifier.schedulePeriodicChecks(context, enabled)
+                                        runCatching { AlertNotifier.schedulePeriodicChecks(context, enabled) }
                                     },
                                     onCheckAlertsNow = {
                                         scope.launch {
-                                            val (low, due) = AlertNotifier.evaluateAndNotify(context, forceCheck = true)
+                                            val (low, due) = runCatching {
+                                                AlertNotifier.evaluateAndNotify(context, forceCheck = true)
+                                            }.getOrDefault(0 to 0)
                                             viewModel.showMessage(
                                                 if (lang == AppLang.BN) "কম স্টক: $low টি · ওভারডিউ: $due টি"
                                                 else "Low stock: $low · Overdue: $due"
@@ -1120,7 +1129,7 @@ private fun FirozaMainShell(
                                     ) {
                                         if (compactTile) {
                                             Column(
-                                                modifier = Modifier.fillMaxSize().padding(12.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(12.dp),
                                                 verticalArrangement = Arrangement.SpaceBetween
                                             ) {
                                                 Row(
@@ -1153,17 +1162,17 @@ private fun FirozaMainShell(
                                                 Spacer(Modifier.height(8.dp))
                                                 Text(
                                                     text = str(route.key),
-                                                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
+                                                    style = MaterialTheme.typography.titleSmall.copy(lineHeight = 19.sp),
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                                     color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
                                                     else MaterialTheme.colorScheme.onSurface,
-                                                    maxLines = 2,
+                                                    maxLines = 3,
                                                     overflow = TextOverflow.Ellipsis
                                                 )
                                             }
                                         } else {
                                             Row(
-                                                modifier = Modifier.fillMaxSize().padding(horizontal = 12.dp, vertical = 14.dp),
+                                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 14.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
                                                 horizontalArrangement = Arrangement.spacedBy(10.dp)
                                             ) {
@@ -1183,11 +1192,11 @@ private fun FirozaMainShell(
                                                 Column(modifier = Modifier.weight(1f)) {
                                                     Text(
                                                         text = str(route.key),
-                                                        style = MaterialTheme.typography.labelLarge.copy(lineHeight = 18.sp),
+                                                        style = MaterialTheme.typography.labelLarge.copy(lineHeight = 19.sp),
                                                         fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                                                         color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
                                                         else MaterialTheme.colorScheme.onSurface,
-                                                        maxLines = 2,
+                                                        maxLines = 3,
                                                         overflow = TextOverflow.Ellipsis
                                                     )
                                                 }
@@ -1246,6 +1255,23 @@ private fun FirozaMainShell(
     }
 }
 
+private fun bottomNavLabel(route: AppRoute, lang: AppLang): String {
+    val bn = lang == AppLang.BN
+    return when (route) {
+        AppRoute.DASHBOARD -> if (bn) "হোম" else "Home"
+        AppRoute.PRODUCTS -> if (bn) "পণ্য" else "Products"
+        AppRoute.STOCK_ISSUE -> if (bn) "ইস্যু" else "Issue"
+        AppRoute.SALES -> if (bn) "বিক্রয়" else "Sales"
+        AppRoute.RETAILERS -> if (bn) "দোকান" else "Retailers"
+        AppRoute.SALESMEN -> if (bn) "SR দল" else "Team"
+        AppRoute.SETTLEMENT -> if (bn) "জমা-ফেরত" else "Settle"
+        AppRoute.SUPPLIER_DUES -> if (bn) "সাপ্লায়ার" else "Suppliers"
+        AppRoute.EXPENSES -> if (bn) "খরচ" else "Expenses"
+        AppRoute.USER_ACCESS -> if (bn) "অ্যাক্সেস" else "Access"
+        AppRoute.SETTINGS -> if (bn) "সেটিংস" else "Settings"
+    }
+}
+
 @Composable
 private fun FirozaBottomNavBar(
     tabs: List<AppRoute>,
@@ -1253,33 +1279,35 @@ private fun FirozaBottomNavBar(
     onSelectRoute: (AppRoute) -> Unit,
     onOpenMore: () -> Unit
 ) {
+    val lang = LocalAppLang.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .navigationBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp),
+            .padding(horizontal = 8.dp, vertical = 6.dp),
         contentAlignment = Alignment.Center
     ) {
         Surface(
             modifier = Modifier
-                .widthIn(max = 560.dp)
+                .widthIn(max = 580.dp)
                 .fillMaxWidth(),
-            shape = RoundedCornerShape(26.dp),
+            shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLowest,
             tonalElevation = 2.dp,
             shadowElevation = 8.dp,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f))
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.78f))
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 4.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 tabs.forEach { route ->
                     val selected = currentRoute == route
                     BottomNavItemCell(
-                        label = str(route.key),
+                        label = bottomNavLabel(route, lang),
+                        accessibilityLabel = str(route.key),
                         icon = if (selected) route.selectedIcon else route.unselectedIcon,
                         selected = selected,
                         onClick = { onSelectRoute(route) },
@@ -1291,6 +1319,7 @@ private fun FirozaBottomNavBar(
                 val moreSelected = currentRoute !in tabs
                 BottomNavItemCell(
                     label = str(StrKey.more),
+                    accessibilityLabel = str(StrKey.more),
                     icon = if (moreSelected) Icons.Filled.Apps else Icons.Outlined.Apps,
                     selected = moreSelected,
                     onClick = onOpenMore,
@@ -1306,6 +1335,7 @@ private fun FirozaBottomNavBar(
 @Composable
 private fun BottomNavItemCell(
     label: String,
+    accessibilityLabel: String,
     icon: ImageVector,
     selected: Boolean,
     onClick: () -> Unit,
@@ -1317,7 +1347,7 @@ private fun BottomNavItemCell(
         label = "nav_pill_bg"
     )
     val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+        targetValue = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
         animationSpec = tween(200),
         label = "nav_content_color"
     )
@@ -1329,7 +1359,7 @@ private fun BottomNavItemCell(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(
                 interactionSource = remember { MutableInteractionSource() },
                 indication = ripple(bounded = false),
@@ -1338,18 +1368,18 @@ private fun BottomNavItemCell(
             .minimumInteractiveComponentSize()
             .padding(vertical = 4.dp, horizontal = 2.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(2.dp)
+        verticalArrangement = Arrangement.spacedBy(3.dp)
     ) {
         Box(
             modifier = Modifier
                 .clip(RoundedCornerShape(14.dp))
                 .background(pillBg)
-                .padding(horizontal = 14.dp, vertical = 4.dp),
+                .padding(horizontal = 12.dp, vertical = 4.dp),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = label,
+                contentDescription = accessibilityLabel,
                 tint = contentColor,
                 modifier = Modifier
                     .size(21.dp)
@@ -1361,13 +1391,17 @@ private fun BottomNavItemCell(
         }
         Text(
             text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.5.sp, lineHeight = 13.sp),
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+            style = MaterialTheme.typography.labelSmall.copy(
+                fontSize = 11.5.sp,
+                lineHeight = 15.sp
+            ),
+            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
             color = contentColor,
             textAlign = TextAlign.Center,
+            softWrap = true,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 2.dp)
+            modifier = Modifier.padding(horizontal = 1.dp)
         )
     }
 }

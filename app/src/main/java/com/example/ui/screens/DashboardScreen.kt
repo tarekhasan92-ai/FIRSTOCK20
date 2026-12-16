@@ -79,6 +79,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -183,29 +184,32 @@ fun DashboardScreen(
         }
     }
 
+    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.35f)
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val innerWidth = (maxWidth - 64.dp).coerceAtLeast(200.dp)
         val kpiColumns = when {
-            innerWidth >= 780.dp -> 4
-            innerWidth >= 480.dp -> 3
-            innerWidth >= 260.dp -> 2
+            innerWidth >= 780.dp * fontScale -> 4
+            innerWidth >= 500.dp * fontScale -> 3
+            innerWidth >= 280.dp * fontScale -> 2
             else -> 1
         }
         val actionColumns = when {
-            innerWidth >= 780.dp -> 4
-            innerWidth >= 500.dp -> 3
-            innerWidth >= 260.dp -> 2
+            innerWidth >= 780.dp * fontScale -> 4
+            innerWidth >= 520.dp * fontScale -> 3
+            innerWidth >= 280.dp * fontScale -> 2
             else -> 1
         }
+        val tileWidth = (innerWidth - (8.dp * (actionColumns - 1))) / actionColumns
+        val compactQuickTile = tileWidth < (210.dp * fontScale)
 
         val primaryColor = MaterialTheme.colorScheme.primary
-        val primaryBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
-        val secondaryColor = MaterialTheme.colorScheme.secondary
-        val secondaryBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.55f)
+        val primaryBg = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.68f)
+        val secondaryColor = MaterialTheme.colorScheme.onSecondaryContainer
+        val secondaryBg = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f)
         val tertiaryColor = MaterialTheme.colorScheme.tertiary
-        val tertiaryBg = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.55f)
+        val tertiaryBg = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.68f)
         val errorColor = MaterialTheme.colorScheme.error
-        val errorBg = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.48f)
+        val errorBg = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.58f)
 
         val quickTiles = buildList {
             if (user.isAdmin) {
@@ -484,6 +488,7 @@ fun DashboardScreen(
                                     rowTiles.forEach { tile ->
                                         DashboardQuickActionTile(
                                             spec = tile,
+                                            compactLayout = compactQuickTile,
                                             modifier = Modifier.weight(1f).fillMaxHeight()
                                         )
                                     }
@@ -689,11 +694,16 @@ fun DashboardScreen(
                                         PrintAndExport.printOverdueRetailers(context, lang, businessInfo, insights.overdue)
                                     },
                                     shape = FirozaButtonShape,
-                                    modifier = Modifier.heightIn(min = 44.dp).testTag("dashboard_print_overdue_btn")
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("dashboard_print_overdue_btn")
                                 ) {
                                     Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(str(StrKey.pdfExport))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = str(StrKey.pdfExport),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
                         } else null
@@ -876,11 +886,16 @@ fun DashboardScreen(
                                 OutlinedButton(
                                     onClick = { exportCsvLauncher.launch("firoza_salesmen_summary.csv") },
                                     shape = FirozaButtonShape,
-                                    modifier = Modifier.heightIn(min = 44.dp).testTag("dashboard_export_salesmen_btn")
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp).testTag("dashboard_export_salesmen_btn")
                                 ) {
                                     Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(str(StrKey.export))
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(
+                                        text = str(StrKey.export),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center
+                                    )
                                 }
                             }
                         ) {
@@ -953,76 +968,30 @@ fun DashboardScreen(
 @Composable
 private fun DashboardQuickActionTile(
     spec: QuickActionTileSpec,
+    compactLayout: Boolean,
     modifier: Modifier = Modifier
 ) {
     Surface(
         onClick = spec.onClick,
         shape = FirozaCardShape,
         color = spec.containerColor,
-        border = BorderStroke(1.dp, spec.accentColor.copy(alpha = 0.24f)),
+        border = BorderStroke(1.dp, spec.accentColor.copy(alpha = 0.28f)),
         modifier = modifier
+            .heightIn(min = 68.dp)
             .minimumInteractiveComponentSize()
             .testTag(spec.testTag)
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
-            if (maxWidth < 210.dp) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(12.dp),
-                    verticalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = spec.accentColor.copy(alpha = 0.16f)
-                        ) {
-                            Icon(
-                                imageVector = spec.icon,
-                                contentDescription = spec.title,
-                                tint = spec.accentColor,
-                                modifier = Modifier.padding(8.dp).size(20.dp)
-                            )
-                        }
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
-                            contentDescription = null,
-                            tint = spec.accentColor.copy(alpha = 0.75f),
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = spec.title,
-                            style = MaterialTheme.typography.titleSmall.copy(lineHeight = 18.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!spec.subtitle.isNullOrBlank()) {
-                            Text(
-                                text = spec.subtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
-                }
-            } else {
+        if (compactLayout) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.SpaceBetween
+            ) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 12.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
                     Surface(
                         shape = RoundedCornerShape(12.dp),
@@ -1035,35 +1004,81 @@ private fun DashboardQuickActionTile(
                             modifier = Modifier.padding(8.dp).size(20.dp)
                         )
                     }
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp)
-                    ) {
-                        Text(
-                            text = spec.title,
-                            style = MaterialTheme.typography.labelLarge.copy(lineHeight = 18.sp),
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        if (!spec.subtitle.isNullOrBlank()) {
-                            Text(
-                                text = spec.subtitle,
-                                style = MaterialTheme.typography.bodySmall.copy(lineHeight = 16.sp),
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
                     Icon(
                         imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
                         contentDescription = null,
-                        tint = spec.accentColor.copy(alpha = 0.75f),
+                        tint = spec.accentColor.copy(alpha = 0.85f),
                         modifier = Modifier.size(18.dp)
                     )
                 }
+                Spacer(Modifier.height(8.dp))
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        text = spec.title,
+                        style = MaterialTheme.typography.titleSmall.copy(lineHeight = 19.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!spec.subtitle.isNullOrBlank()) {
+                        Text(
+                            text = spec.subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        } else {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 12.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = spec.accentColor.copy(alpha = 0.16f)
+                ) {
+                    Icon(
+                        imageVector = spec.icon,
+                        contentDescription = spec.title,
+                        tint = spec.accentColor,
+                        modifier = Modifier.padding(8.dp).size(20.dp)
+                    )
+                }
+                Column(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    Text(
+                        text = spec.title,
+                        style = MaterialTheme.typography.labelLarge.copy(lineHeight = 19.sp),
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 3,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (!spec.subtitle.isNullOrBlank()) {
+                        Text(
+                            text = spec.subtitle,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 17.sp),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = spec.accentColor.copy(alpha = 0.85f),
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
     }
@@ -1276,14 +1291,18 @@ private fun SrDailyPendingTasksCard(
                                 Button(
                                     onClick = onOpenSettlement,
                                     shape = FirozaButtonShape,
-                                    colors = ButtonDefaults.buttonColors(containerColor = semantic.warning),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    colors = ButtonDefaults.buttonColors(
+                                        containerColor = semantic.warning,
+                                        contentColor = Color.White
+                                    ),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                     modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).testTag("sr_task_settle_btn")
                                 ) {
                                     Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = str(StrKey.myStockCashAction),
+                                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 17.sp),
                                         maxLines = 2,
                                         textAlign = TextAlign.Center,
                                         overflow = TextOverflow.Ellipsis
@@ -1293,13 +1312,14 @@ private fun SrDailyPendingTasksCard(
                                     OutlinedButton(
                                         onClick = { onSellToCustomer("") },
                                         shape = FirozaButtonShape,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
                                         modifier = Modifier.weight(1f).fillMaxHeight().heightIn(min = 48.dp).testTag("sr_task_sell_held_btn")
                                     ) {
                                         Icon(Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
                                         Text(
                                             text = str(StrKey.sellNowShort),
+                                            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 17.sp),
                                             maxLines = 2,
                                             textAlign = TextAlign.Center,
                                             overflow = TextOverflow.Ellipsis
@@ -1371,82 +1391,93 @@ private fun SrDailyPendingTasksCard(
                                     }
                                 }
                                 Spacer(Modifier.width(8.dp))
-                                Column(horizontalAlignment = Alignment.End) {
-                                    Text(
-                                        text = str(StrKey.due),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                    Text(
-                                        text = Formatters.money(c.totalDue),
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MaterialTheme.colorScheme.error
-                                    )
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                ) {
+                                    Column(horizontalAlignment = Alignment.End) {
+                                        Text(
+                                            text = str(StrKey.due),
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        Text(
+                                            text = Formatters.money(c.totalDue),
+                                            style = MaterialTheme.typography.titleSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.error
+                                        )
+                                    }
+                                    if (!c.phone.isNullOrBlank()) {
+                                        IconButton(
+                                            onClick = {
+                                                runCatching {
+                                                    context.startActivity(
+                                                        Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.phone.trim()}"))
+                                                    )
+                                                }
+                                            },
+                                            modifier = Modifier.size(48.dp)
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Call,
+                                                contentDescription = c.phone,
+                                                tint = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                    }
                                 }
                             }
 
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                if (!c.phone.isNullOrBlank()) {
-                                    IconButton(
-                                        onClick = {
-                                            runCatching {
-                                                context.startActivity(
-                                                    Intent(Intent.ACTION_DIAL, Uri.parse("tel:${c.phone.trim()}"))
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.size(48.dp)
-                                    ) {
-                                        Icon(
-                                            Icons.Default.Call,
-                                            contentDescription = c.phone,
-                                            tint = MaterialTheme.colorScheme.primary
-                                        )
+                            if (user.permissions.collectPayment || user.permissions.sales) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Max),
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    if (user.permissions.collectPayment) {
+                                        FilledTonalButton(
+                                            onClick = { onCollectCustomer(c.retailerId) },
+                                            shape = FirozaButtonShape,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("sr_task_collect_${c.retailerId}")
+                                        ) {
+                                            Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = str(StrKey.collectNowShort),
+                                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                                                maxLines = 2,
+                                                textAlign = TextAlign.Center,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
-                                }
-                                if (user.permissions.collectPayment) {
-                                    FilledTonalButton(
-                                        onClick = { onCollectCustomer(c.retailerId) },
-                                        shape = FirozaButtonShape,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag("sr_task_collect_${c.retailerId}")
-                                    ) {
-                                        Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = str(StrKey.collectNowShort),
-                                            maxLines = 2,
-                                            textAlign = TextAlign.Center,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                }
-                                if (user.permissions.sales) {
-                                    OutlinedButton(
-                                        onClick = { onSellToCustomer(c.retailerId) },
-                                        shape = FirozaButtonShape,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .heightIn(min = 48.dp)
-                                            .testTag("sr_task_sell_${c.retailerId}")
-                                    ) {
-                                        Icon(Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(6.dp))
-                                        Text(
-                                            text = str(StrKey.sellNowShort),
-                                            maxLines = 2,
-                                            textAlign = TextAlign.Center,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
+                                    if (user.permissions.sales) {
+                                        OutlinedButton(
+                                            onClick = { onSellToCustomer(c.retailerId) },
+                                            shape = FirozaButtonShape,
+                                            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                                            modifier = Modifier
+                                                .weight(1f)
+                                                .fillMaxHeight()
+                                                .heightIn(min = 48.dp)
+                                                .testTag("sr_task_sell_${c.retailerId}")
+                                        ) {
+                                            Icon(Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = str(StrKey.sellNowShort),
+                                                style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, lineHeight = 17.sp),
+                                                maxLines = 2,
+                                                textAlign = TextAlign.Center,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
                                     }
                                 }
                             }

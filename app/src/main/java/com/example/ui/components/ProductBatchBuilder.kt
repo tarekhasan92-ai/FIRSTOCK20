@@ -521,30 +521,30 @@ fun ProductAddComposer(
                                                     )
                                                 )
                                             },
-                                            modifier = Modifier.minimumInteractiveComponentSize().size(40.dp)
+                                            modifier = Modifier.size(48.dp)
                                         ) {
                                             Icon(
                                                 Icons.Default.ContentCopy,
                                                 contentDescription = "Duplicate row",
-                                                modifier = Modifier.size(16.dp)
+                                                modifier = Modifier.size(18.dp)
                                             )
                                         }
                                         if (buttonRows.size > 1) {
                                             IconButton(
                                                 onClick = { buttonRows.removeAt(idx) },
-                                                modifier = Modifier.minimumInteractiveComponentSize().size(40.dp)
+                                                modifier = Modifier.size(48.dp)
                                             ) {
                                                 Icon(
                                                     Icons.Default.Close,
                                                     contentDescription = str(StrKey.remove),
                                                     tint = MaterialTheme.colorScheme.error,
-                                                    modifier = Modifier.size(16.dp)
+                                                    modifier = Modifier.size(18.dp)
                                                 )
                                             }
                                         }
                                         IconButton(
                                             onClick = { expandedRowMap[row.id] = !rowExpanded },
-                                            modifier = Modifier.minimumInteractiveComponentSize().size(40.dp)
+                                            modifier = Modifier.size(48.dp)
                                                 .testTag("button_variant_toggle_$idx")
                                         ) {
                                             Icon(

@@ -226,9 +226,9 @@ fun AuthScreen(
                                     .testTag("auth_password_input")
                             )
 
-                            if (errorMsg != null) {
+                            errorMsg?.let { msg ->
                                 Text(
-                                    text = errorMsg!!,
+                                    text = msg,
                                     color = MaterialTheme.colorScheme.error,
                                     style = MaterialTheme.typography.bodySmall
                                 )
@@ -249,7 +249,7 @@ fun AuthScreen(
                             }
 
                             FirozaResponsivePair(
-                                minTwoColumnWidth = 300.dp,
+                                minTwoColumnWidth = 340.dp,
                                 spacing = 8.dp,
                                 first = { mod ->
                                     OutlinedButton(

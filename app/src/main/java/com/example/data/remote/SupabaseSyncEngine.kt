@@ -25,6 +25,8 @@ import com.example.data.local.UserEntity
 import com.example.domain.BusinessInfo
 import com.example.domain.CloudSyncStatus
 import com.example.i18n.AppLang
+import android.util.Log
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -53,7 +55,10 @@ class SupabaseSyncEngine(
     private val prefsSnapshotSupplier: suspend () -> JSONObject,
     private val onRemoteDataMerged: () -> Unit = {}
 ) {
-    private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val engineExceptionHandler = CoroutineExceptionHandler { _, throwable ->
+        Log.e("SupabaseSyncEngine", "Sync coroutine failed", throwable)
+    }
+    private val engineScope = CoroutineScope(SupervisorJob() + Dispatchers.IO + engineExceptionHandler)
     private val syncMutex = Mutex()
 
     private val _online = MutableStateFlow(false)
@@ -87,28 +92,30 @@ class SupabaseSyncEngine(
             ) { online, realtime, syncing, tablesReady, liveErr ->
                 RuntimeFlags(online, realtime, syncing, tablesReady, liveErr)
             }
-            combine(
-                runtimeFlow,
-                prefs.autoSyncEnabledFlow,
-                prefs.lastSyncAtFlow,
-                prefs.lastSyncErrorFlow,
-                db.syncOutboxDao().observeCount()
-            ) { rt, autoSync, lastSyncAt, storedErr, pendingCount ->
-                CloudSyncStatus(
-                    configured = config.isConfigured,
-                    supabaseUrl = config.url,
-                    maskedKeyPreview = config.maskedKeyPreview,
-                    online = rt.online,
-                    realtimeConnected = rt.realtime,
-                    syncing = rt.syncing,
-                    autoSyncEnabled = autoSync,
-                    lastSyncAt = lastSyncAt,
-                    pendingCount = pendingCount,
-                    remoteTablesReady = rt.tablesReady,
-                    lastError = rt.liveError ?: storedErr
-                )
-            }.collect { status ->
-                outFlow.value = status
+            runCatching {
+                combine(
+                    runtimeFlow,
+                    prefs.autoSyncEnabledFlow,
+                    prefs.lastSyncAtFlow,
+                    prefs.lastSyncErrorFlow,
+                    db.syncOutboxDao().observeCount()
+                ) { rt, autoSync, lastSyncAt, storedErr, pendingCount ->
+                    CloudSyncStatus(
+                        configured = config.isConfigured,
+                        supabaseUrl = config.url,
+                        maskedKeyPreview = config.maskedKeyPreview,
+                        online = rt.online,
+                        realtimeConnected = rt.realtime,
+                        syncing = rt.syncing,
+                        autoSyncEnabled = autoSync,
+                        lastSyncAt = lastSyncAt,
+                        pendingCount = pendingCount,
+                        remoteTablesReady = rt.tablesReady,
+                        lastError = rt.liveError ?: storedErr
+                    )
+                }.collect { status ->
+                    outFlow.value = status
+                }
             }
         }
     }.asStateFlow()

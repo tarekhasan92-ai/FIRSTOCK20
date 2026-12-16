@@ -944,57 +944,64 @@ fun RetailersScreen(
                                             OutlinedButton(
                                                 onClick = { onStartSale(r.id) },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 44.dp).testTag("retailer_new_sale_btn_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_new_sale_btn_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.width(6.dp))
-                                                Text(str(StrKey.newSale))
+                                                Text(str(StrKey.newSale), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                         if (user.canApproveRetailerTerms || user.permissions.returns) {
                                             OutlinedButton(
                                                 onClick = { returnTargetRetailer = r },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 44.dp).testTag("retailer_return_btn_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_return_btn_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.AssignmentReturn, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.width(6.dp))
-                                                Text(str(StrKey.returnFromRetailer))
+                                                Text(str(StrKey.returnFromRetailer), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                         if (user.canApproveRetailerTerms) {
                                             OutlinedButton(
                                                 onClick = { assignTargetRetailer = r },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 44.dp).testTag("retailer_assign_sr_btn_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_assign_sr_btn_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.AssignmentInd, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.width(6.dp))
-                                                Text(str(StrKey.assignSalesmen))
+                                                Text(str(StrKey.assignSalesmen), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                         if (user.canApproveRetailerTerms || user.permissions.retailerManage) {
                                             OutlinedButton(
                                                 onClick = { termsTargetRetailer = r },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 44.dp).testTag("retailer_terms_req_btn_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_terms_req_btn_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.Tune, contentDescription = null, modifier = Modifier.size(18.dp))
                                                 Spacer(Modifier.width(6.dp))
-                                                Text(str(StrKey.requestTermsChange))
+                                                Text(str(StrKey.requestTermsChange), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                         if (!r.phone.isNullOrBlank()) {
                                             OutlinedButton(
                                                 onClick = {
-                                                    context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.phone}")))
+                                                    runCatching {
+                                                        context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${r.phone}")))
+                                                    }
                                                 },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 44.dp)
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp)
                                             ) {
                                                 Icon(Icons.Default.Call, contentDescription = str(StrKey.phone), modifier = Modifier.size(18.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(r.phone)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(r.phone, maxLines = 1, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                         if (r.due > 0.01) {
@@ -1012,7 +1019,8 @@ fun RetailersScreen(
                                                     )
                                                 },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 44.dp).testTag("retailer_share_reminder_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_share_reminder_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.Share, contentDescription = str(StrKey.shareDueReminder), modifier = Modifier.size(18.dp))
                                             }
@@ -1142,7 +1150,7 @@ fun RetailersScreen(
                                         verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(str(StrKey.ledger), fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-                                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(
                                                 onClick = {
                                                     PrintAndExport.shareRetailerLedgerPdf(
@@ -1151,7 +1159,8 @@ fun RetailersScreen(
                                                     )
                                                 },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 42.dp).testTag("retailer_share_ledger_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_share_ledger_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.Share, contentDescription = str(StrKey.sharePdf), modifier = Modifier.size(16.dp))
                                             }
@@ -1163,11 +1172,12 @@ fun RetailersScreen(
                                                     )
                                                 },
                                                 shape = FirozaButtonShape,
-                                                modifier = Modifier.heightIn(min = 42.dp).testTag("retailer_print_ledger_${r.id}")
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                modifier = Modifier.heightIn(min = 48.dp).testTag("retailer_print_ledger_${r.id}")
                                             ) {
                                                 Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(str(StrKey.print))
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(str(StrKey.print), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                     }

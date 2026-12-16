@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -51,6 +52,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.DepositEntity
 import com.example.data.local.UserEntity
@@ -212,11 +214,12 @@ fun SettlementScreen(
                     OutlinedButton(
                         onClick = { exportCsvLauncher.launch("firoza_settlement.csv") },
                         shape = FirozaButtonShape,
-                        modifier = Modifier.heightIn(min = 44.dp).testTag("settlement_export_btn")
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("settlement_export_btn")
                     ) {
                         Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(str(StrKey.export))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(StrKey.export), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
                         onClick = {
@@ -226,24 +229,35 @@ fun SettlementScreen(
                             )
                         },
                         shape = FirozaButtonShape,
-                        modifier = Modifier.heightIn(min = 44.dp).testTag("settlement_print_btn")
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("settlement_print_btn")
                     ) {
                         Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(str(StrKey.print))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(StrKey.print), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                     if (user.isAdmin || user.permissions.sales) {
-                        OutlinedButton(onClick = { onNavigateToSales(activeSalesmanId) }, shape = FirozaButtonShape, modifier = Modifier.heightIn(min = 44.dp)) {
+                        OutlinedButton(
+                            onClick = { onNavigateToSales(activeSalesmanId) },
+                            shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Icon(Icons.Default.PointOfSale, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(str(StrKey.newSale))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(StrKey.newSale), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (user.isAdmin) {
-                        OutlinedButton(onClick = { onNavigateToStockIssue(activeSalesmanId) }, shape = FirozaButtonShape, modifier = Modifier.heightIn(min = 44.dp)) {
+                        OutlinedButton(
+                            onClick = { onNavigateToStockIssue(activeSalesmanId) },
+                            shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                            modifier = Modifier.heightIn(min = 48.dp)
+                        ) {
                             Icon(Icons.Default.LocalShipping, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(str(StrKey.stockIssue))
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(StrKey.stockIssue), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -434,11 +448,12 @@ fun SettlementScreen(
                                                         )
                                                     },
                                                     shape = FirozaButtonShape,
-                                                    modifier = Modifier.heightIn(min = 40.dp)
+                                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                                    modifier = Modifier.heightIn(min = 48.dp)
                                                 ) {
                                                     Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                    Spacer(Modifier.width(4.dp))
-                                                    Text(str(StrKey.receipt))
+                                                    Spacer(Modifier.width(6.dp))
+                                                    Text(str(StrKey.receipt), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                                 }
                                                 if (user.isAdmin) {
                                                     RecordActionsInline(
@@ -460,16 +475,24 @@ fun SettlementScreen(
                             if (filteredDeposits.size > pageSize) {
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    OutlinedButton(onClick = { if (page > 0) page-- }, enabled = page > 0, shape = FirozaButtonShape) {
-                                        Text(str(StrKey.previousPage))
+                                    OutlinedButton(
+                                        onClick = { if (page > 0) page-- },
+                                        enabled = page > 0,
+                                        shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    ) {
+                                        Text(str(StrKey.previousPage), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                     OutlinedButton(
                                         onClick = { if ((page + 1) * pageSize < filteredDeposits.size) page++ },
                                         enabled = (page + 1) * pageSize < filteredDeposits.size,
-                                        shape = FirozaButtonShape
-                                    ) { Text(str(StrKey.nextPage)) }
+                                        shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.weight(1f).heightIn(min = 48.dp)
+                                    ) { Text(str(StrKey.nextPage), maxLines = 2, overflow = TextOverflow.Ellipsis) }
                                 }
                             }
                         }

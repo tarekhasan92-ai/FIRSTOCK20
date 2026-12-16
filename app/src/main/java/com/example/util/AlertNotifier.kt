@@ -20,6 +20,7 @@ import com.example.FirozaApplication
 import com.example.MainActivity
 import com.example.R
 import com.example.i18n.AppLang
+import kotlinx.coroutines.CoroutineExceptionHandler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -57,18 +58,20 @@ object AlertNotifier {
     }
 
     fun schedulePeriodicChecks(context: Context, enabled: Boolean = true) {
-        val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
-        if (!enabled) {
-            scheduler.cancel(JOB_ID)
-            return
+        runCatching {
+            val scheduler = context.getSystemService(Context.JOB_SCHEDULER_SERVICE) as? JobScheduler ?: return
+            if (!enabled) {
+                scheduler.cancel(JOB_ID)
+                return
+            }
+            val component = ComponentName(context, AlertSyncJobService::class.java)
+            val intervalMs = 12L * 60L * 60L * 1000L // every 12 hours
+            val job = JobInfo.Builder(JOB_ID, component)
+                .setPeriodic(intervalMs)
+                .setPersisted(false)
+                .build()
+            scheduler.schedule(job)
         }
-        val component = ComponentName(context, AlertSyncJobService::class.java)
-        val intervalMs = 12L * 60L * 60L * 1000L // every 12 hours
-        val job = JobInfo.Builder(JOB_ID, component)
-            .setPeriodic(intervalMs)
-            .setPersisted(false)
-            .build()
-        scheduler.schedule(job)
     }
 
     suspend fun evaluateAndNotify(context: Context, forceCheck: Boolean = false): Pair<Int, Int> {
@@ -100,16 +103,15 @@ object AlertNotifier {
                 val title = if (isBn) "কম স্টক সতর্কতা ($lowStockCount টি)" else "Low Stock Alert ($lowStockCount)"
                 val body = snapshot.lowStockItems.take(3).joinToString(", ") { "${it.name} (${it.qty})" }
                 val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setSmallIcon(R.drawable.ic_widget_inventory)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setStyle(NotificationCompat.BigTextStyle().bigText(body))
                     .setContentIntent(pi)
                     .setAutoCancel(true)
                     .build()
-                try {
+                runCatching {
                     mgr.notify(NOTIF_LOW_STOCK, notif)
-                } catch (_: SecurityException) {
                 }
             }
             if (overdueCount > 0) {
@@ -125,15 +127,14 @@ object AlertNotifier {
                     "Overdue total: ${Formatters.money(snapshot.overdueTotal)}"
                 }
                 val notif = NotificationCompat.Builder(context, CHANNEL_ID)
-                    .setSmallIcon(R.drawable.ic_launcher_foreground)
+                    .setSmallIcon(R.drawable.ic_widget_inventory)
                     .setContentTitle(title)
                     .setContentText(body)
                     .setContentIntent(pi)
                     .setAutoCancel(true)
                     .build()
-                try {
+                runCatching {
                     mgr.notify(NOTIF_OVERDUE, notif)
-                } catch (_: SecurityException) {
                 }
             }
         }
@@ -142,14 +143,16 @@ object AlertNotifier {
 }
 
 class AlertSyncJobService : JobService() {
-    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val serviceScope = CoroutineScope(
+        SupervisorJob() + Dispatchers.IO + CoroutineExceptionHandler { _, _ -> }
+    )
 
     override fun onStartJob(params: JobParameters?): Boolean {
         serviceScope.launch {
             try {
-                AlertNotifier.evaluateAndNotify(applicationContext, forceCheck = false)
+                runCatching { AlertNotifier.evaluateAndNotify(applicationContext, forceCheck = false) }
             } finally {
-                jobFinished(params, false)
+                runCatching { jobFinished(params, false) }
             }
         }
         return true

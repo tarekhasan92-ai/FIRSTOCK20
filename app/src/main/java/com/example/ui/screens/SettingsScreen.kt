@@ -1011,9 +1011,10 @@ fun SettingsScreen(
                                             onSaveOverdueDays(days)
                                         },
                                         shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                                         modifier = Modifier.heightIn(min = 52.dp).testTag("settings_save_overdue_days_btn")
                                     ) {
-                                        Text(str(StrKey.save), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Text(str(StrKey.save), maxLines = 2, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             } else {
@@ -1068,7 +1069,7 @@ fun SettingsScreen(
                                         notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
                                     } else {
                                         onToggleAlerts(wantEnable)
-                                        AlertNotifier.schedulePeriodicChecks(context, wantEnable)
+                                        runCatching { AlertNotifier.schedulePeriodicChecks(context, wantEnable) }
                                     }
                                 },
                                 modifier = Modifier.testTag("settings_alerts_switch")
@@ -1084,11 +1085,12 @@ fun SettingsScreen(
                                 }
                             },
                             shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("settings_check_alerts_btn")
                         ) {
                             Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(str(StrKey.checkAlertsNow), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(str(StrKey.checkAlertsNow), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                         }
 
                         HorizontalDivider()
@@ -1115,9 +1117,10 @@ fun SettingsScreen(
                                 OutlinedButton(
                                     onClick = { showPinSetupDialog = true },
                                     shape = FirozaButtonShape,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                     modifier = bMod.heightIn(min = 48.dp).testTag("settings_setup_pin_btn")
                                 ) {
-                                    Text(str(StrKey.setOwnerPin), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Text(str(StrKey.setOwnerPin), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                             if (maxWidth >= 340.dp) {

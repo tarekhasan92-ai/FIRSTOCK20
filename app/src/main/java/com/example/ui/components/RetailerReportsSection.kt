@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -50,6 +51,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.RetailerApprovalRequestEntity
 import com.example.data.local.UserEntity
@@ -218,53 +220,52 @@ fun RetailerClosingBalanceSection(
                     )
                 }
 
-                FirozaResponsivePair(
-                    minTwoColumnWidth = 280.dp,
-                    spacing = 8.dp,
-                    first = { mod ->
-                        OutlinedButton(
-                            onClick = {
-                                PrintAndExport.printClosingBalanceReport(context, lang, businessInfo, title, scopeSub, rows)
-                            },
-                            enabled = rows.isNotEmpty(),
-                            shape = FirozaButtonShape,
-                            modifier = mod.heightIn(min = 44.dp).testTag("closing_balance_print_btn")
-                        ) {
-                            Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(str(StrKey.print))
-                        }
-                    },
-                    second = { mod ->
-                        Row(modifier = mod, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(
-                                onClick = {
-                                    PrintAndExport.shareClosingBalancePdf(context, lang, businessInfo, title, scopeSub, rows)
-                                },
-                                enabled = rows.isNotEmpty(),
-                                shape = FirozaButtonShape,
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp).testTag("closing_balance_pdf_btn")
-                            ) {
-                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(str(StrKey.sharePdf))
-                            }
-                            OutlinedButton(
-                                onClick = {
-                                    pendingCsvBytes = PrintAndExport.buildClosingBalanceCsvBytes(lang, rows)
-                                    csvLauncher.launch("firoza_closing_balances.csv")
-                                },
-                                enabled = rows.isNotEmpty(),
-                                shape = FirozaButtonShape,
-                                modifier = Modifier.weight(1f).heightIn(min = 44.dp).testTag("closing_balance_csv_btn")
-                            ) {
-                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text("CSV")
-                            }
-                        }
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            PrintAndExport.printClosingBalanceReport(context, lang, businessInfo, title, scopeSub, rows)
+                        },
+                        enabled = rows.isNotEmpty(),
+                        shape = FirozaButtonShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("closing_balance_print_btn")
+                    ) {
+                        Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(StrKey.print), maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
-                )
+                    OutlinedButton(
+                        onClick = {
+                            PrintAndExport.shareClosingBalancePdf(context, lang, businessInfo, title, scopeSub, rows)
+                        },
+                        enabled = rows.isNotEmpty(),
+                        shape = FirozaButtonShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("closing_balance_pdf_btn")
+                    ) {
+                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(str(StrKey.sharePdf), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            pendingCsvBytes = PrintAndExport.buildClosingBalanceCsvBytes(lang, rows)
+                            csvLauncher.launch("firoza_closing_balances.csv")
+                        },
+                        enabled = rows.isNotEmpty(),
+                        shape = FirozaButtonShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("closing_balance_csv_btn")
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("CSV", maxLines = 1)
+                    }
+                }
             }
         }
 
@@ -532,57 +533,56 @@ fun RetailerGroupedAndCustomReportsSection(
                         ).joinToString(" • ")
 
                         val customReportTitle = str(StrKey.customReport)
-                        FirozaResponsivePair(
-                            minTwoColumnWidth = 280.dp,
-                            spacing = 8.dp,
-                            first = { mod ->
-                                OutlinedButton(
-                                    onClick = {
-                                        PrintAndExport.printClosingBalanceReport(
-                                            context, lang, businessInfo, customReportTitle, customSub, customRows
-                                        )
-                                    },
-                                    enabled = customRows.isNotEmpty(),
-                                    shape = FirozaButtonShape,
-                                    modifier = mod.heightIn(min = 44.dp).testTag("custom_report_print_btn")
-                                ) {
-                                    Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(str(StrKey.print))
-                                }
-                            },
-                            second = { mod ->
-                                Row(modifier = mod, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    OutlinedButton(
-                                        onClick = {
-                                            PrintAndExport.shareClosingBalancePdf(
-                                                context, lang, businessInfo, customReportTitle, customSub, customRows
-                                            )
-                                        },
-                                        enabled = customRows.isNotEmpty(),
-                                        shape = FirozaButtonShape,
-                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp).testTag("custom_report_pdf_btn")
-                                    ) {
-                                        Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text(str(StrKey.sharePdf))
-                                    }
-                                    OutlinedButton(
-                                        onClick = {
-                                            pendingCustomCsv = PrintAndExport.buildClosingBalanceCsvBytes(lang, customRows)
-                                            customCsvLauncher.launch("firoza_custom_report.csv")
-                                        },
-                                        enabled = customRows.isNotEmpty(),
-                                        shape = FirozaButtonShape,
-                                        modifier = Modifier.weight(1f).heightIn(min = 44.dp).testTag("custom_report_csv_btn")
-                                    ) {
-                                        Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("CSV")
-                                    }
-                                }
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedButton(
+                                onClick = {
+                                    PrintAndExport.printClosingBalanceReport(
+                                        context, lang, businessInfo, customReportTitle, customSub, customRows
+                                    )
+                                },
+                                enabled = customRows.isNotEmpty(),
+                                shape = FirozaButtonShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("custom_report_print_btn")
+                            ) {
+                                Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(str(StrKey.print), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
-                        )
+                            OutlinedButton(
+                                onClick = {
+                                    PrintAndExport.shareClosingBalancePdf(
+                                        context, lang, businessInfo, customReportTitle, customSub, customRows
+                                    )
+                                },
+                                enabled = customRows.isNotEmpty(),
+                                shape = FirozaButtonShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("custom_report_pdf_btn")
+                            ) {
+                                Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(str(StrKey.sharePdf), maxLines = 2, overflow = TextOverflow.Ellipsis)
+                            }
+                            OutlinedButton(
+                                onClick = {
+                                    pendingCustomCsv = PrintAndExport.buildClosingBalanceCsvBytes(lang, customRows)
+                                    customCsvLauncher.launch("firoza_custom_report.csv")
+                                },
+                                enabled = customRows.isNotEmpty(),
+                                shape = FirozaButtonShape,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.heightIn(min = 48.dp).testTag("custom_report_csv_btn")
+                            ) {
+                                Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("CSV", maxLines = 1)
+                            }
+                        }
                     }
                 }
                 if (customRows.isEmpty()) {

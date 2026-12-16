@@ -89,6 +89,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ImeiUnitEntity
@@ -474,11 +475,12 @@ fun SalesScreen(
                             OutlinedButton(
                                 onClick = { onNavigateToRetailers(r.id, false) },
                                 shape = FirozaButtonShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 modifier = btnMod.heightIn(min = 48.dp).testTag("sale_retailer_ledger_btn")
                             ) {
                                 Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(str(StrKey.ledger), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.width(6.dp))
+                                Text(str(StrKey.ledger), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (maxWidth >= 340.dp) {
@@ -521,11 +523,12 @@ fun SalesScreen(
                         Button(
                             onClick = { onNavigateToRetailers(r.id, false) },
                             shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                         ) {
                             Icon(Icons.Default.AccountBalanceWallet, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(str(StrKey.collectPayment), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(str(StrKey.collectPayment), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
@@ -649,8 +652,10 @@ fun SalesScreen(
                         val proj = effectiveSrDue + dueAmount
                         "${str(StrKey.creditLimitExceeded)} (${activeSrBreakdown?.salesmanName ?: effectiveSalesmanName}): ${Formatters.money(proj)} > ${Formatters.money(effectiveSrLimit)}"
                     } else {
-                        val proj = selectedRetailer!!.due + dueAmount
-                        "${str(StrKey.creditLimitExceeded)}: ${Formatters.money(proj)} > ${Formatters.money(selectedRetailer.creditLimit)}"
+                        val rDue = selectedRetailer?.due ?: 0.0
+                        val rLim = selectedRetailer?.creditLimit ?: 0.0
+                        val proj = rDue + dueAmount
+                        "${str(StrKey.creditLimitExceeded)}: ${Formatters.money(proj)} > ${Formatters.money(rLim)}"
                     }
                     Surface(
                         color = MaterialTheme.colorScheme.errorContainer,
@@ -675,7 +680,7 @@ fun SalesScreen(
 
                 Button(
                     onClick = {
-                        val r = selectedRetailer!!
+                        val r = selectedRetailer ?: return@Button
                         val subtotalSnap = cartSubtotal
                         val discSnap = discountVal
                         val delivSnap = deliveryVal
@@ -782,6 +787,7 @@ fun SalesScreen(
                                         first = { mod ->
                                             Button(
                                                 shape = FirozaButtonShape,
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                                 onClick = {
                                                     scope.launch {
                                                         val items = onLoadSaleItems(rec.saleId)
@@ -806,13 +812,14 @@ fun SalesScreen(
                                                 modifier = mod.heightIn(min = 48.dp).testTag("sale_print_receipt_btn")
                                             ) {
                                                 Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(str(StrKey.printReceipt), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(str(StrKey.printReceipt), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                             }
                                         },
                                         second = { mod ->
                                             OutlinedButton(
                                                 shape = FirozaButtonShape,
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                                 onClick = {
                                                     scope.launch {
                                                         val items = onLoadSaleItems(rec.saleId)
@@ -837,19 +844,20 @@ fun SalesScreen(
                                                 modifier = mod.heightIn(min = 48.dp).testTag("sale_share_pdf_btn")
                                             ) {
                                                 Icon(Icons.Default.Share, contentDescription = str(StrKey.sharePdf), modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(str(StrKey.sharePdf), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(str(StrKey.sharePdf), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                     )
                                     OutlinedButton(
                                         onClick = { onNavigateToRetailers(rec.retailerId, false) },
                                         shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)
                                     ) {
                                         Icon(Icons.Default.Storefront, contentDescription = null, modifier = Modifier.size(16.dp))
-                                        Spacer(Modifier.width(4.dp))
-                                        Text("${str(StrKey.ledger)} · ${rec.retailerName}", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                        Spacer(Modifier.width(6.dp))
+                                        Text("${str(StrKey.ledger)} · ${rec.retailerName}", maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                     }
                                 }
                             }
@@ -1297,30 +1305,33 @@ private fun SaleHistoryItemCard(
                         OutlinedButton(
                             onClick = onPrint,
                             shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier.heightIn(min = 48.dp).testTag("history_print_${row.id}")
                         ) {
                             Icon(Icons.Default.Print, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(str(StrKey.print), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(StrKey.print), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         OutlinedButton(
                             onClick = onShare,
                             shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier = Modifier.heightIn(min = 48.dp).testTag("history_share_${row.id}")
                         ) {
                             Icon(Icons.Default.Share, contentDescription = str(StrKey.sharePdf), modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text(str(StrKey.sharePdf), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Spacer(Modifier.width(6.dp))
+                            Text(str(StrKey.sharePdf), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                         if (canReturn) {
                             OutlinedButton(
                                 onClick = onReturn,
                                 shape = FirozaButtonShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 modifier = Modifier.heightIn(min = 48.dp).testTag("history_return_${row.id}")
                             ) {
                                 Icon(Icons.Default.AssignmentReturn, contentDescription = null, modifier = Modifier.size(16.dp))
-                                Spacer(Modifier.width(4.dp))
-                                Text(str(StrKey.customerReturn), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Spacer(Modifier.width(6.dp))
+                                Text(str(StrKey.customerReturn), maxLines = 2, overflow = TextOverflow.Ellipsis)
                             }
                         }
                         if (isAdmin) {

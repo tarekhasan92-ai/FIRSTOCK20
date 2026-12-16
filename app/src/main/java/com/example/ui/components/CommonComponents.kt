@@ -70,6 +70,7 @@ import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -79,6 +80,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -254,72 +257,71 @@ fun StatCard(
     onClick: (() -> Unit)? = null
 ) {
     val accent = highlightColor ?: MaterialTheme.colorScheme.primary
+    val density = LocalDensity.current
+    var measuredWidthPx by remember { mutableIntStateOf(0) }
+    val compact = measuredWidthPx in 1 until with(density) { 165.dp.roundToPx() }
+
     Card(
-        modifier = if (onClick != null) {
-            modifier.clip(FirozaCardShape).clickable(onClick = onClick)
-        } else {
-            modifier
-        },
+        modifier = modifier
+            .onSizeChanged { measuredWidthPx = it.width }
+            .let { m -> if (onClick != null) m.clip(FirozaCardShape).clickable(onClick = onClick) else m },
         shape = FirozaCardShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f))
     ) {
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val compact = maxWidth < 165.dp
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(if (compact) 12.dp else 14.dp),
-                verticalArrangement = Arrangement.SpaceBetween
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(if (compact) 12.dp else 14.dp),
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        text = label,
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (icon != null) {
-                        Spacer(Modifier.width(6.dp))
-                        Surface(
-                            color = accent.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(10.dp)
-                        ) {
-                            Icon(
-                                imageVector = icon,
-                                contentDescription = null,
-                                tint = accent,
-                                modifier = Modifier.padding(6.dp).size(16.dp)
-                            )
-                        }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+                if (icon != null) {
+                    Spacer(Modifier.width(6.dp))
+                    Surface(
+                        color = accent.copy(alpha = 0.12f),
+                        shape = RoundedCornerShape(10.dp)
+                    ) {
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = null,
+                            tint = accent,
+                            modifier = Modifier.padding(6.dp).size(16.dp)
+                        )
                     }
                 }
-                Spacer(Modifier.height(8.dp))
+            }
+            Spacer(Modifier.height(8.dp))
+            Text(
+                text = value,
+                style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = highlightColor ?: MaterialTheme.colorScheme.onSurface,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (!subtext.isNullOrBlank()) {
+                Spacer(Modifier.height(2.dp))
                 Text(
-                    text = value,
-                    style = if (compact) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = highlightColor ?: MaterialTheme.colorScheme.onSurface,
+                    text = subtext,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (!subtext.isNullOrBlank()) {
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = subtext,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
             }
         }
     }
@@ -340,27 +342,34 @@ fun FirozaResponsiveTabBar(
     minSingleRowWidthPerTab: Dp = 152.dp
 ) {
     if (tabs.isEmpty()) return
+    val fontScale = LocalDensity.current.fontScale.coerceIn(1f, 1.35f)
     BoxWithConstraints(modifier = modifier.fillMaxWidth()) {
-        val innerWidth = (maxWidth - 8.dp).coerceAtLeast(180.dp)
+        val innerWidth = (maxWidth - 10.dp).coerceAtLeast(180.dp)
+        val maxLabelLen = tabs.maxOfOrNull { it.label.length } ?: 8
+        val minTileWidthForTwoCols = when {
+            maxLabelLen >= 22 -> 158.dp
+            maxLabelLen >= 16 -> 140.dp
+            else -> 124.dp
+        } * fontScale
+        val scaledSingleRowPerTab = minSingleRowWidthPerTab * fontScale
         val columns = when {
             tabs.size == 1 -> 1
-            innerWidth >= (minSingleRowWidthPerTab * tabs.size) -> tabs.size
-            tabs.size == 2 && innerWidth >= 250.dp -> 2
-            tabs.size > 2 && innerWidth >= 260.dp -> 2
+            innerWidth >= (scaledSingleRowPerTab * tabs.size) -> tabs.size
+            innerWidth >= (minTileWidthForTwoCols * 2 + 6.dp) -> 2
             else -> 1
         }
-        val tileWidth = (innerWidth - (4.dp * (columns - 1))) / columns
-        val stackIconOnTop = tileWidth < 138.dp
+        val tileWidth = (innerWidth - (6.dp * (columns - 1))) / columns
+        val stackIconOnTop = tileWidth < (165.dp * fontScale)
 
         Surface(
-            shape = RoundedCornerShape(14.dp),
+            shape = RoundedCornerShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.75f)),
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.85f)),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                modifier = Modifier.fillMaxWidth().padding(5.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 val indexedTabs = tabs.mapIndexed { idx, item -> idx to item }
                 indexedTabs.chunked(columns).forEach { rowItems ->
@@ -368,33 +377,33 @@ fun FirozaResponsiveTabBar(
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(IntrinsicSize.Max),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
                     ) {
                         rowItems.forEach { (idx, item) ->
                             val selected = idx == selectedIndex
                             val containerColor = if (selected) {
                                 MaterialTheme.colorScheme.primaryContainer
                             } else {
-                                Color.Transparent
+                                MaterialTheme.colorScheme.surfaceContainerLowest
                             }
                             val contentColor = if (selected) {
                                 MaterialTheme.colorScheme.onPrimaryContainer
                             } else {
-                                MaterialTheme.colorScheme.onSurfaceVariant
+                                MaterialTheme.colorScheme.onSurface
                             }
                             val border = if (selected) {
-                                BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.55f))
+                                BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.72f))
                             } else {
-                                null
+                                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
                             }
 
                             Surface(
                                 onClick = { onSelect(idx) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = containerColor,
                                 contentColor = contentColor,
                                 border = border,
-                                tonalElevation = if (selected) 1.dp else 0.dp,
+                                tonalElevation = if (selected) 2.dp else 0.dp,
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
@@ -404,32 +413,36 @@ fun FirozaResponsiveTabBar(
                                 if (stackIconOnTop && item.icon != null) {
                                     Column(
                                         modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(horizontal = 8.dp, vertical = 8.dp),
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 8.dp, vertical = 10.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                         verticalArrangement = Arrangement.Center
                                     ) {
                                         Icon(
                                             imageVector = item.icon,
                                             contentDescription = null,
-                                            tint = if (selected) MaterialTheme.colorScheme.primary else contentColor,
-                                            modifier = Modifier.size(16.dp)
+                                            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(18.dp)
                                         )
-                                        Spacer(Modifier.height(3.dp))
+                                        Spacer(Modifier.height(4.dp))
                                         Text(
                                             text = item.label,
-                                            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 15.sp),
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontSize = 12.5.sp,
+                                                lineHeight = 17.sp
+                                            ),
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                            color = contentColor,
                                             textAlign = TextAlign.Center,
-                                            maxLines = 2,
+                                            maxLines = 3,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
                                 } else {
                                     Row(
                                         modifier = Modifier
-                                            .fillMaxSize()
-                                            .padding(horizontal = 10.dp, vertical = 8.dp),
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 10.dp, vertical = 10.dp),
                                         verticalAlignment = Alignment.CenterVertically,
                                         horizontalArrangement = Arrangement.Center
                                     ) {
@@ -437,17 +450,21 @@ fun FirozaResponsiveTabBar(
                                             Icon(
                                                 imageVector = item.icon,
                                                 contentDescription = null,
-                                                tint = if (selected) MaterialTheme.colorScheme.primary else contentColor,
-                                                modifier = Modifier.size(16.dp)
+                                                tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                                modifier = Modifier.size(17.dp)
                                             )
                                             Spacer(Modifier.width(6.dp))
                                         }
                                         Text(
                                             text = item.label,
-                                            style = MaterialTheme.typography.labelMedium.copy(lineHeight = 16.sp),
-                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontSize = 13.sp,
+                                                lineHeight = 18.sp
+                                            ),
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                                            color = contentColor,
                                             textAlign = TextAlign.Center,
-                                            maxLines = 2,
+                                            maxLines = 3,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                     }
@@ -470,7 +487,7 @@ fun QuickActionPill(
     icon: ImageVector,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    containerColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f),
+    containerColor: Color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.88f),
     contentColor: Color = MaterialTheme.colorScheme.onPrimaryContainer
 ) {
     Surface(
@@ -478,8 +495,8 @@ fun QuickActionPill(
         shape = RoundedCornerShape(14.dp),
         color = containerColor,
         contentColor = contentColor,
-        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.16f)),
-        modifier = modifier
+        border = BorderStroke(1.dp, contentColor.copy(alpha = 0.24f)),
+        modifier = modifier.heightIn(min = 48.dp)
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
@@ -489,9 +506,9 @@ fun QuickActionPill(
             Icon(imageVector = icon, contentDescription = null, modifier = Modifier.size(18.dp))
             Text(
                 text = label,
-                style = MaterialTheme.typography.labelLarge,
+                style = MaterialTheme.typography.labelLarge.copy(lineHeight = 18.sp),
                 fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
+                maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
         }
@@ -649,11 +666,11 @@ fun StatusPill(
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.labelSmall,
+            style = MaterialTheme.typography.labelSmall.copy(lineHeight = 16.sp),
             fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp)
         )
     }
 }

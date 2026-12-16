@@ -354,20 +354,22 @@ fun ProductsScreen(
                                             OutlinedButton(
                                                 onClick = { exportCsvLauncher.launch("firoza_products.csv") },
                                                 shape = FirozaButtonShape,
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("product_export_csv_btn")
                                             ) {
                                                 Icon(Icons.Default.Download, contentDescription = str(StrKey.export), modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(str(StrKey.export), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(str(StrKey.export), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                             }
                                             OutlinedButton(
                                                 onClick = { PrintAndExport.printStockReport(context, lang, businessInfo, filtered) },
                                                 shape = FirozaButtonShape,
+                                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                                 modifier = Modifier.weight(1f).heightIn(min = 48.dp).testTag("product_print_pdf_btn")
                                             ) {
                                                 Icon(Icons.Default.Print, contentDescription = str(StrKey.stockReport), modifier = Modifier.size(16.dp))
-                                                Spacer(Modifier.width(4.dp))
-                                                Text(str(StrKey.stockReport), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                                Spacer(Modifier.width(6.dp))
+                                                Text(str(StrKey.stockReport), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                             }
                                         }
                                     }
@@ -502,11 +504,12 @@ fun ProductsScreen(
                                 OutlinedButton(
                                     onClick = onOpenImeiTracker,
                                     shape = FirozaButtonShape,
+                                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("product_imei_tracker_btn")
                                 ) {
                                     Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text(str(StrKey.imeiTracker), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                    Spacer(Modifier.width(6.dp))
+                                    Text(str(StrKey.imeiTracker), maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                                 }
                             }
                         }
@@ -841,6 +844,7 @@ private fun ProductItemCard(
                             OutlinedButton(
                                 onClick = onOpenImeiInspector,
                                 shape = FirozaButtonShape,
+                                contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 48.dp)
@@ -848,7 +852,7 @@ private fun ProductItemCard(
                             ) {
                                 Icon(Icons.Default.QrCode2, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("${str(StrKey.imeiInventory)} ($imeisCount)", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text("${str(StrKey.imeiInventory)} ($imeisCount)", maxLines = 2, textAlign = TextAlign.Center, overflow = TextOverflow.Ellipsis)
                             }
                         }
 
@@ -865,7 +869,7 @@ private fun ProductItemCard(
                                     Text(
                                         if (p.lowStockThreshold > 0) "${str(StrKey.stockThreshold)}: ${p.lowStockThreshold}"
                                         else str(StrKey.thresholdUnset),
-                                        maxLines = 1,
+                                        maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }

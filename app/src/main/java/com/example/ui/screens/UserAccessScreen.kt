@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -17,6 +18,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -52,6 +55,8 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.local.BusinessAuditEntity
 import com.example.data.local.UserEntity
@@ -262,11 +267,17 @@ fun UserAccessScreen(
                                             onClick = { editTarget = u },
                                             enabled = !busy,
                                             shape = FirozaButtonShape,
-                                            modifier = mod.heightIn(min = 46.dp).testTag("manage_access_btn_${u.id}")
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                            modifier = mod.heightIn(min = 48.dp).testTag("manage_access_btn_${u.id}")
                                         ) {
-                                            Icon(Icons.Default.ManageAccounts, contentDescription = null)
-                                            Spacer(Modifier.padding(start = 6.dp))
-                                            Text(str(StrKey.manageAccess))
+                                            Icon(Icons.Default.ManageAccounts, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = str(StrKey.manageAccess),
+                                                maxLines = 2,
+                                                textAlign = TextAlign.Center,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     },
                                     second = { mod ->
@@ -274,11 +285,17 @@ fun UserAccessScreen(
                                             onClick = { resetTarget = u },
                                             enabled = !busy,
                                             shape = FirozaButtonShape,
-                                            modifier = mod.heightIn(min = 46.dp).testTag("reset_pwd_btn_${u.id}")
+                                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                            modifier = mod.heightIn(min = 48.dp).testTag("reset_pwd_btn_${u.id}")
                                         ) {
-                                            Icon(Icons.Default.LockReset, contentDescription = null)
-                                            Spacer(Modifier.padding(start = 6.dp))
-                                            Text(str(StrKey.resetPassword))
+                                            Icon(Icons.Default.LockReset, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(
+                                                text = str(StrKey.resetPassword),
+                                                maxLines = 2,
+                                                textAlign = TextAlign.Center,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
                                         }
                                     }
                                 )
