@@ -1724,64 +1724,71 @@ class FirozaRepository(
 
         db.withTransaction {
             val now = System.currentTimeMillis()
-            val existingKeys = db.retailerDao().getAll().map { r ->
+            val existingRetailerMap = db.retailerDao().getAll().associateBy { r ->
                 val cleanName = r.name.trim().lowercase().replace(Regex("\\s+"), " ")
                 val cleanPhone = r.phone?.filter { it.isDigit() }?.takeLast(10).orEmpty()
                 "$cleanName|$cleanPhone"
-            }.toMutableSet()
+            }.toMutableMap()
 
             validLines.forEachIndexed { idx, line ->
                 val cleanName = line.name.trim()
                 val cleanPhone = line.phone?.trim()?.ifBlank { null }
                 val key = "${cleanName.lowercase().replace(Regex("\\s+"), " ")}|${cleanPhone?.filter { it.isDigit() }?.takeLast(10).orEmpty()}"
-                if (!existingKeys.add(key)) {
-                    skipped++
-                    return@forEachIndexed
-                }
+
+                var retailerId: String
+                val existingRetailer = existingRetailerMap[key]
 
                 val targetSr = if (actorIsManager && line.salesmanId.isNotBlank()) line.salesmanId else actor.id
                 val effectiveLimit = if (actorIsManager) line.creditLimit.coerceAtLeast(0.0) else 0.0
                 val effectiveDisc = if (actorIsManager) line.discountPercent.coerceIn(0.0, 100.0) else 0.0
                 val effectiveDays = if (actorIsManager) (if (line.paymentDueDays <= 0) 30 else line.paymentDueDays.coerceIn(1, 365)) else 30
 
-                val retailerId = UUID.randomUUID().toString()
-                db.retailerDao().insert(
-                    RetailerEntity(
-                        id = retailerId,
-                        name = cleanName,
-                        phone = cleanPhone,
-                        address = line.address?.trim()?.ifBlank { null },
-                        salesmanId = targetSr,
-                        creditLimit = effectiveLimit,
-                        defaultDiscountPercent = effectiveDisc,
-                        paymentDueDays = effectiveDays,
-                        createdAt = now + idx
-                    )
-                )
-                db.retailerAssignmentDao().insertAll(
-                    listOf(
-                        RetailerSalesmanAssignmentEntity(
-                            id = "${retailerId}_$targetSr",
-                            retailerId = retailerId,
+                if (existingRetailer != null) {
+                    retailerId = existingRetailer.id
+                } else {
+                    retailerId = UUID.randomUUID().toString()
+                    db.retailerDao().insert(
+                        RetailerEntity(
+                            id = retailerId,
+                            name = cleanName,
+                            phone = cleanPhone,
+                            address = line.address?.trim()?.ifBlank { null },
                             salesmanId = targetSr,
-                            brandScope = "",
                             creditLimit = effectiveLimit,
-                            discountPercent = effectiveDisc,
+                            defaultDiscountPercent = effectiveDisc,
                             paymentDueDays = effectiveDays,
-                            active = true,
-                            assignedBy = actor.id,
                             createdAt = now + idx
                         )
                     )
-                )
-                createdRetailers++
+                    db.retailerAssignmentDao().insertAll(
+                        listOf(
+                            RetailerSalesmanAssignmentEntity(
+                                id = "${retailerId}_$targetSr",
+                                retailerId = retailerId,
+                                salesmanId = targetSr,
+                                brandScope = "",
+                                creditLimit = effectiveLimit,
+                                discountPercent = effectiveDisc,
+                                paymentDueDays = effectiveDays,
+                                active = true,
+                                assignedBy = actor.id,
+                                createdAt = now + idx
+                            )
+                        )
+                    )
+                    val newR = db.retailerDao().getById(retailerId)
+                    if (newR != null) existingRetailerMap[key] = newR
+                    createdRetailers++
+                }
+
+                val targetSrForEntry = existingRetailer?.salesmanId ?: targetSr
 
                 if (line.openingBalance > 0.0) {
                     val openingMillis = resolveOpeningBalanceTimestamp(line.openingDate ?: defaultOpeningDate, now + idx)
                     db.saleDao().insert(
                         SaleEntity(
                             id = UUID.randomUUID().toString(),
-                            salesmanId = targetSr,
+                            salesmanId = targetSrForEntry,
                             retailerId = retailerId,
                             subtotal = line.openingBalance,
                             discount = 0.0,
@@ -1800,7 +1807,7 @@ class FirozaRepository(
                         RetailerPaymentEntity(
                             id = UUID.randomUUID().toString(),
                             retailerId = retailerId,
-                            salesmanId = targetSr,
+                            salesmanId = targetSrForEntry,
                             amount = line.openingPaid,
                             note = line.openingNotes?.takeIf { it.isNotBlank() }
                                 ?: "Opening Paid / Previous Advance (${line.openingReference ?: "Excel"})",

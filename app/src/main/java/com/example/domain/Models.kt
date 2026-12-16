@@ -584,7 +584,7 @@ data class BulkRetailerImportLine(
     val isDuplicate: Boolean = false,
     val error: String? = null
 ) {
-    val isValid: Boolean get() = error == null && !isDuplicate
+    val isValid: Boolean get() = error == null && (!isDuplicate || openingBalance > 0.0 || openingPaid > 0.0)
 }
 
 data class BulkRetailerImportPreview(
