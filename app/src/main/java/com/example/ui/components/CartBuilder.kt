@@ -51,6 +51,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -91,7 +92,8 @@ fun CartBuilder(
     heldQtyByProduct: Map<String, Int>? = null,
     availableImeisByProduct: Map<String, List<String>> = emptyMap(),
     autoStartScan: Boolean = false,
-    autoStartNonce: Int = 0
+    autoStartNonce: Int = 0,
+    initialProductId: String? = null
 ) {
     val semantic = LocalSemanticColors.current
     val alreadyImeis = remember(cart) { cart.flatMap { it.imeis }.toSet() }
@@ -238,6 +240,22 @@ fun CartBuilder(
             )
         }
         onCartChange(updated)
+    }
+
+    var appliedInitialProduct by remember(initialProductId) { mutableStateOf(false) }
+    LaunchedEffect(initialProductId, eligibleProducts) {
+        if (!appliedInitialProduct && !initialProductId.isNullOrBlank()) {
+            val match = eligibleProducts.find { it.id == initialProductId }
+            if (match != null) {
+                appliedInitialProduct = true
+                quickPickProductId = match.id
+                if (match.isSmartphone) {
+                    expandedProducts[match.id] = true
+                } else if ((cartByProductId[match.id]?.qty ?: 0) == 0 && availFor(match) > 0) {
+                    setButtonQty(match, 1)
+                }
+            }
+        }
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {

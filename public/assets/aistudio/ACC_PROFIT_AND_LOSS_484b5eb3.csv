@@ -1,0 +1,7 @@
+﻿GR_SERIAL,GR_NAME,GR_PARENT,GR_PRIMARY_TYPE,GR_AMOUNT
+1,Gross Profit b/d, Gross Profit b/d,3,3463339.79
+2,Back Margin,Indirect Income,3,1632432.00
+3,Daily Expenses,Indirect Expenses,4,215890.00
+4,Office Maintenance,Indirect Expenses,4,8290.00
+5,salay,Indirect Expenses,4,596850.00
+6,Net Profit,Net Profit,4,4274741.79

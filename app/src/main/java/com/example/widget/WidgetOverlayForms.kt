@@ -122,6 +122,23 @@ fun <T> OverlayPickerDropdown(
 }
 
 @Composable
+private fun OverlayWarningBanner(text: String) {
+    Surface(
+        color = MaterialTheme.colorScheme.errorContainer,
+        shape = FirozaCardShape,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.35f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Text(
+            text = text,
+            color = MaterialTheme.colorScheme.onErrorContainer,
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(12.dp)
+        )
+    }
+}
+
+@Composable
 fun QuickSaleOverlayForm(
     user: CurrentUser,
     repo: FirozaRepository,
@@ -132,8 +149,10 @@ fun QuickSaleOverlayForm(
     users: List<UserEntity>,
     initialSalesmanId: String?,
     initialRetailerId: String?,
+    initialProductId: String? = null,
     initialImei: String?,
     autoScan: Boolean,
+    autoStartNonce: Int = 0,
     busy: Boolean,
     onSetBusy: (Boolean) -> Unit,
     onError: (String?) -> Unit,
@@ -144,6 +163,7 @@ fun QuickSaleOverlayForm(
     val lang = LocalAppLang.current
     val scope = rememberCoroutineScope()
     val bn = lang == AppLang.BN
+    val canSell = user.isAdmin || user.permissions.sales
 
     val activeSalesmen = remember(users) { users.filter { it.role == "salesman" && it.active } }
     var selectedSalesmanId by remember(initialSalesmanId, activeSalesmen, user.id) {
@@ -173,9 +193,10 @@ fun QuickSaleOverlayForm(
 
     var cart by remember { mutableStateOf<List<CartLine>>(emptyList()) }
     var paidInput by remember { mutableStateOf("") }
+    var deliveryChargeInput by remember { mutableStateOf("") }
     var discountInput by remember(selectedRetailer?.id, selectedSalesmanId) { mutableStateOf("") }
     var discountManual by remember(selectedRetailer?.id, selectedSalesmanId) { mutableStateOf(false) }
-    var autoAddedInitial by remember { mutableStateOf(false) }
+    var autoAddedInitial by remember(initialImei) { mutableStateOf(false) }
 
     LaunchedEffect(initialImei, selectedSalesmanId, products) {
         if (!autoAddedInitial && !initialImei.isNullOrBlank() && selectedSalesmanId.isNotBlank()) {
@@ -215,9 +236,19 @@ fun QuickSaleOverlayForm(
         }
     }
     val discountVal = (discountInput.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
-    val saleTotal = (cartSubtotal - discountVal).coerceAtLeast(0.0)
+    val deliveryChargeVal = (deliveryChargeInput.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+    val saleTotal = (cartSubtotal - discountVal + deliveryChargeVal).coerceAtLeast(0.0)
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!canSell) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
+        if (eligibleRetailers.isEmpty()) {
+            OverlayWarningBanner(
+                if (bn) "বিক্রির জন্য আগে মূল এ্যাপে একটি রিটেইলার যোগ করুন।"
+                else "Add a retailer in the main app before recording a sale."
+            )
+        }
         if (user.isAdmin && activeSalesmen.isNotEmpty()) {
             val sm = activeSalesmen.find { it.id == selectedSalesmanId }
             OverlayPickerDropdown(
@@ -228,6 +259,9 @@ fun QuickSaleOverlayForm(
                 onSelect = {
                     selectedSalesmanId = it.id
                     cart = emptyList()
+                    paidInput = ""
+                    deliveryChargeInput = ""
+                    onError(null)
                 }
             )
         }
@@ -285,7 +319,9 @@ fun QuickSaleOverlayForm(
             editPrice = true,
             heldQtyByProduct = heldQtyByProduct,
             availableImeisByProduct = salesmanImeisByProduct,
-            autoStartScan = autoScan
+            autoStartScan = autoScan,
+            autoStartNonce = autoStartNonce,
+            initialProductId = initialProductId
         )
 
         if (cart.isNotEmpty()) {
@@ -338,9 +374,9 @@ fun QuickSaleOverlayForm(
                         },
                         second = { mod ->
                             OutlinedTextField(
-                                value = paidInput,
-                                onValueChange = { paidInput = it; onError(null) },
-                                label = { Text(str(StrKey.paid)) },
+                                value = deliveryChargeInput,
+                                onValueChange = { deliveryChargeInput = it; onError(null) },
+                                label = { Text(str(StrKey.deliveryCharge)) },
                                 singleLine = true,
                                 shape = FirozaFieldShape,
                                 colors = firozaFieldColors(),
@@ -349,7 +385,18 @@ fun QuickSaleOverlayForm(
                             )
                         }
                     )
+                    OutlinedTextField(
+                        value = paidInput,
+                        onValueChange = { paidInput = it; onError(null) },
+                        label = { Text(str(StrKey.paid)) },
+                        singleLine = true,
+                        shape = FirozaFieldShape,
+                        colors = firozaFieldColors(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth()
+                    )
                     val paidVal = (paidInput.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+                    val paidExceedsTotal = paidVal > saleTotal + 0.005
                     val saleDue = (saleTotal - paidVal).coerceAtLeast(0.0)
                     val srExceeded = selectedRetailer != null && effectiveSrLimit > 0.0 && (effectiveSrDue + saleDue) > effectiveSrLimit + 0.01
                     val retExceeded = selectedRetailer != null && selectedRetailer.creditLimit > 0.0 && (selectedRetailer.due + saleDue) > selectedRetailer.creditLimit + 0.01
@@ -359,6 +406,14 @@ fun QuickSaleOverlayForm(
                         fontWeight = FontWeight.SemiBold,
                         color = if (saleDue > 0.01) semantic.warning else semantic.success
                     )
+                    if (paidExceedsTotal) {
+                        Text(
+                            text = if (bn) "জমা টাকা মোট বিলের চেয়ে বেশি হতে পারবে না" else "Paid amount cannot exceed total",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
                     if (srExceeded || retExceeded) {
                         Text(
                             text = if (srExceeded) {
@@ -375,12 +430,19 @@ fun QuickSaleOverlayForm(
             }
         }
 
+        val currentPaidVal = (paidInput.toDoubleOrNull() ?: 0.0).coerceAtLeast(0.0)
+        val paidTooHigh = cart.isNotEmpty() && currentPaidVal > saleTotal + 0.005
+
         Button(
             onClick = {
                 if (selectedRetailerId.isBlank() || cart.isEmpty()) return@Button
                 val paidVal = if (paidInput.isBlank()) 0.0 else (paidInput.toDoubleOrNull() ?: -1.0)
                 if (paidVal < 0) {
                     onError(if (bn) "সঠিক জমা টাকা লিখুন" else "Enter valid paid amount")
+                    return@Button
+                }
+                if (paidVal > saleTotal + 0.005) {
+                    onError(if (bn) "জমা টাকা মোট বিলের চেয়ে বেশি হতে পারবে না" else "Paid amount cannot exceed total")
                     return@Button
                 }
                 scope.launch {
@@ -393,6 +455,7 @@ fun QuickSaleOverlayForm(
                             cart = cart,
                             paid = paidVal,
                             discount = discountVal,
+                            deliveryCharge = deliveryChargeVal,
                             onBehalfOfSalesmanId = if (user.isAdmin) selectedSalesmanId else null
                         )
                         onCompleted(if (bn) "বিক্রি সম্পন্ন হয়েছে!" else "Sale completed!")
@@ -403,7 +466,7 @@ fun QuickSaleOverlayForm(
                     }
                 }
             },
-            enabled = !busy && selectedRetailerId.isNotBlank() && cart.isNotEmpty() && selectedRetailer?.blocked != true,
+            enabled = !busy && canSell && selectedRetailerId.isNotBlank() && cart.isNotEmpty() && selectedRetailer?.blocked != true && !paidTooHigh,
             shape = FirozaButtonShape,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
@@ -426,6 +489,7 @@ fun CollectPaymentOverlayForm(
     val lang = LocalAppLang.current
     val bn = lang == AppLang.BN
     val scope = rememberCoroutineScope()
+    val canCollect = user.isAdmin || user.permissions.collectPayment
     val eligible = remember(retailers) {
         retailers.sortedByDescending { it.due }
     }
@@ -445,17 +509,23 @@ fun CollectPaymentOverlayForm(
                 ?: user.id
         )
     }
-    val selectedDue = if (user.canApproveRetailerTerms && selected != null && selected.assignedSalesmen.isNotEmpty()) {
-        selected.assignedSalesmen.find { it.salesmanId == paySrId }?.due ?: selected.due
+    val hasPositiveAssignedSr = selected?.assignedSalesmen?.any { it.due > 0.01 } == true
+    val useSpecificSr = user.canApproveRetailerTerms && selected != null && selected.assignedSalesmen.isNotEmpty() &&
+        (selected.assignedSalesmen.size > 1 || hasPositiveAssignedSr || selected.due <= 0.01)
+    val selectedDue = if (useSpecificSr) {
+        selected?.assignedSalesmen?.find { it.salesmanId == paySrId }?.due ?: (selected?.due ?: 0.0)
     } else {
         selected?.due ?: 0.0
     }
-    var amount by remember(selectedId, paySrId) {
+    var amount by remember(selectedId, paySrId, useSpecificSr) {
         mutableStateOf(selectedDue.takeIf { it > 0.01 }?.let { Formatters.moneyInput(it) } ?: "")
     }
     var note by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!canCollect) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
         OverlayPickerDropdown(
             label = str(StrKey.retailer),
             selectedText = selected?.let { "${it.name} · ${Formatters.money(it.due)}" } ?: "",
@@ -464,7 +534,7 @@ fun CollectPaymentOverlayForm(
             onSelect = { selectedId = it.id }
         )
 
-        if (user.canApproveRetailerTerms && selected != null && selected.assignedSalesmen.size > 1) {
+        if (useSpecificSr && selected != null && selected.assignedSalesmen.size > 1) {
             val chosenSr = selected.assignedSalesmen.find { it.salesmanId == paySrId } ?: selected.assignedSalesmen.first()
             OverlayPickerDropdown(
                 label = str(StrKey.selectSrAccount),
@@ -523,11 +593,26 @@ fun CollectPaymentOverlayForm(
             }
         )
 
+        val amtInputVal = amount.toDoubleOrNull() ?: 0.0
+        val amountExceedsDue = amtInputVal > selectedDue + 0.005 && selectedDue > 0.01
+        if (amountExceedsDue) {
+            Text(
+                text = if (bn) "আদায়ের টাকা বাকি টাকার চেয়ে বেশি হতে পারবে না" else "Amount cannot exceed due",
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.error,
+                fontWeight = FontWeight.SemiBold
+            )
+        }
+
         Button(
             onClick = {
                 val amt = amount.toDoubleOrNull() ?: 0.0
                 if (selectedId.isBlank() || amt <= 0) {
                     onError(if (bn) "সঠিক টাকা লিখুন" else "Enter valid amount")
+                    return@Button
+                }
+                if (amt > selectedDue + 0.005) {
+                    onError(if (bn) "আদায়ের টাকা বাকি টাকার চেয়ে বেশি হতে পারবে না" else "Amount cannot exceed due")
                     return@Button
                 }
                 scope.launch {
@@ -539,7 +624,7 @@ fun CollectPaymentOverlayForm(
                             retailerId = selectedId,
                             amount = amt,
                             note = note.ifBlank { null },
-                            salesmanId = if (user.canApproveRetailerTerms) paySrId else null
+                            salesmanId = if (useSpecificSr) paySrId else null
                         )
                         onCompleted(if (bn) "টাকা আদায় সম্পন্ন হয়েছে!" else "Payment collected!")
                     } catch (e: Exception) {
@@ -549,7 +634,7 @@ fun CollectPaymentOverlayForm(
                     }
                 }
             },
-            enabled = !busy && selectedId.isNotBlank() && selectedDue > 0.01,
+            enabled = !busy && canCollect && selectedId.isNotBlank() && selectedDue > 0.01 && !amountExceedsDue,
             shape = FirozaButtonShape,
             modifier = Modifier.fillMaxWidth().height(48.dp)
         ) {
@@ -573,7 +658,11 @@ fun DepositOverlayForm(
     val lang = LocalAppLang.current
     val bn = lang == AppLang.BN
     val scope = rememberCoroutineScope()
-    val salesmen = remember(users) { users.filter { it.role == "salesman" && it.active } }
+    val salesmen = remember(users, salesmanCashMap) {
+        users.filter {
+            it.role == "salesman" && (it.active || kotlin.math.abs(salesmanCashMap[it.id] ?: 0.0) > 0.01)
+        }
+    }
     var selectedId by remember(initialSalesmanId, salesmen) {
         mutableStateOf(
             initialSalesmanId?.takeIf { id -> salesmen.any { it.id == id } }
@@ -588,11 +677,19 @@ fun DepositOverlayForm(
     var note by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!user.isAdmin) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
+        val inactiveTag = " [${str(StrKey.inactive)}]"
         OverlayPickerDropdown(
             label = str(StrKey.salesman),
-            selectedText = salesmen.find { it.id == selectedId }?.let { "${it.fullName} · ${Formatters.money(salesmanCashMap[it.id] ?: 0.0)}" } ?: "",
+            selectedText = salesmen.find { it.id == selectedId }?.let {
+                "${it.fullName}${if (!it.active) inactiveTag else ""} · ${Formatters.money(salesmanCashMap[it.id] ?: 0.0)}"
+            } ?: "",
             items = salesmen,
-            itemLabel = { "${it.fullName} (${str(StrKey.cashInHand)}: ${Formatters.money(salesmanCashMap[it.id] ?: 0.0)})" },
+            itemLabel = {
+                "${it.fullName}${if (!it.active) inactiveTag else ""} (${str(StrKey.cashInHand)}: ${Formatters.money(salesmanCashMap[it.id] ?: 0.0)})"
+            },
             onSelect = { selectedId = it.id }
         )
 
@@ -681,6 +778,7 @@ fun StockIssueOverlayForm(
     initialSalesmanId: String?,
     initialImei: String?,
     autoScan: Boolean,
+    autoStartNonce: Int = 0,
     busy: Boolean,
     onSetBusy: (Boolean) -> Unit,
     onError: (String?) -> Unit,
@@ -694,7 +792,7 @@ fun StockIssueOverlayForm(
         mutableStateOf(initialSalesmanId ?: salesmen.firstOrNull()?.id ?: "")
     }
     var cart by remember { mutableStateOf<List<CartLine>>(emptyList()) }
-    var autoAddedInitial by remember { mutableStateOf(false) }
+    var autoAddedInitial by remember(initialImei) { mutableStateOf(false) }
 
     LaunchedEffect(initialImei, products) {
         if (!autoAddedInitial && !initialImei.isNullOrBlank()) {
@@ -722,6 +820,9 @@ fun StockIssueOverlayForm(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!user.isAdmin) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
         OverlayPickerDropdown(
             label = str(StrKey.salesman),
             selectedText = salesmen.find { it.id == selectedSalesmanId }?.fullName ?: "",
@@ -739,7 +840,8 @@ fun StockIssueOverlayForm(
             onValidateImei = { imei, m, smId -> repo.checkImei(imei, m, smId) },
             editPrice = false,
             availableImeisByProduct = warehouseImeisByProduct,
-            autoStartScan = autoScan
+            autoStartScan = autoScan,
+            autoStartNonce = autoStartNonce
         )
 
         Button(
@@ -784,6 +886,7 @@ fun ReturnDamageOverlayForm(
     val lang = LocalAppLang.current
     val bn = lang == AppLang.BN
     val scope = rememberCoroutineScope()
+    val canReturn = user.isAdmin || user.permissions.returns
     val salesmen = remember(users) { users.filter { it.role == "salesman" && it.active } }
     var selectedSalesmanId by remember(initialSalesmanId, salesmen, user) {
         mutableStateOf(
@@ -806,6 +909,9 @@ fun ReturnDamageOverlayForm(
     }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!canReturn) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
         if (user.isAdmin) {
             OverlayPickerDropdown(
                 label = str(StrKey.salesman),
@@ -866,7 +972,7 @@ fun ReturnDamageOverlayForm(
                     }
                 }
             },
-            enabled = !busy && selectedSalesmanId.isNotBlank() && cart.isNotEmpty(),
+            enabled = !busy && canReturn && selectedSalesmanId.isNotBlank() && cart.isNotEmpty(),
             colors = if (damaged) ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             else ButtonDefaults.buttonColors(),
             shape = FirozaButtonShape,
@@ -920,15 +1026,34 @@ fun ReceiveStockOverlayForm(
     val supplierOptions = remember(recentSuppliers) { CatalogPresets.mergeSuppliers(recentSuppliers) }
 
     var supplier by remember { mutableStateOf(recentSuppliers.firstOrNull() ?: "") }
+    var supplierEdited by remember { mutableStateOf(false) }
+    LaunchedEffect(recentSuppliers) {
+        if (!supplierEdited && supplier.isBlank() && recentSuppliers.isNotEmpty()) {
+            supplier = recentSuppliers.first()
+        }
+    }
     var purchaseRef by remember { mutableStateOf("PO-${Formatters.todayIsoDhaka().replace("-", "")}") }
-    var unitCost by remember(selectedProductId) {
-        mutableStateOf(product?.costPrice?.let { Formatters.moneyInput(it) } ?: "")
+    var unitCost by remember(selectedProductId) { mutableStateOf("") }
+    var unitCostEdited by remember(selectedProductId) { mutableStateOf(false) }
+    LaunchedEffect(selectedProductId, product?.costPrice) {
+        if (!unitCostEdited && unitCost.isBlank() && product != null) {
+            unitCost = Formatters.moneyInput(product.costPrice)
+        }
     }
     var buttonQty by remember { mutableStateOf("1") }
     var scannedImeis by remember { mutableStateOf<List<String>>(emptyList()) }
     var note by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!user.isAdmin) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
+        if (products.isEmpty()) {
+            OverlayWarningBanner(
+                if (bn) "স্টক নেওয়ার আগে মূল এ্যাপে কমপক্ষে একটি প্রোডাক্ট যোগ করুন।"
+                else "Add at least one product in the main app before receiving stock."
+            )
+        }
         FirozaResponsivePair(
             spacing = 8.dp,
             first = { mod ->
@@ -984,7 +1109,7 @@ fun ReceiveStockOverlayForm(
 
         FirozaComboDropdown(
             value = supplier,
-            onValueChange = { supplier = it; onError(null) },
+            onValueChange = { supplier = it; supplierEdited = true; onError(null) },
             label = str(StrKey.supplier),
             options = supplierOptions,
             leadingIcon = Icons.Default.Store,
@@ -997,7 +1122,7 @@ fun ReceiveStockOverlayForm(
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 recentSuppliers.take(5).forEach { sup ->
-                    AssistChip(onClick = { supplier = sup }, label = { Text(sup) })
+                    AssistChip(onClick = { supplier = sup; supplierEdited = true }, label = { Text(sup) })
                 }
             }
         }
@@ -1007,7 +1132,7 @@ fun ReceiveStockOverlayForm(
             first = { mod ->
                 OutlinedTextField(
                     value = unitCost,
-                    onValueChange = { unitCost = it; onError(null) },
+                    onValueChange = { unitCost = it; unitCostEdited = true; onError(null) },
                     label = { Text(str(StrKey.unitCost)) },
                     singleLine = true,
                     shape = FirozaFieldShape,
@@ -1159,6 +1284,9 @@ fun PaySupplierOverlayForm(
     var note by remember { mutableStateOf("") }
 
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (!user.isAdmin) {
+            OverlayWarningBanner(str(StrKey.permissionDisabledBanner))
+        }
         OverlayPickerDropdown(
             label = str(StrKey.supplier),
             selectedText = selected?.let { "${it.supplier} · ${Formatters.money(it.due)}" } ?: "",
@@ -1250,6 +1378,7 @@ fun ImeiLookupOverlayForm(
     repo: FirozaRepository,
     initialImei: String?,
     autoScan: Boolean,
+    autoStartNonce: Int = 0,
     onTriggerSell: (imei: String, salesmanId: String?) -> Unit,
     onTriggerIssue: (imei: String) -> Unit
 ) {
@@ -1258,14 +1387,18 @@ fun ImeiLookupOverlayForm(
     val semantic = LocalSemanticColors.current
     val scope = rememberCoroutineScope()
 
-    var query by remember { mutableStateOf(initialImei.orEmpty()) }
-    var detail by remember { mutableStateOf<WidgetImeiLookupDetail?>(null) }
-    var searched by remember { mutableStateOf(false) }
+    var query by remember(initialImei) { mutableStateOf(initialImei.orEmpty()) }
+    var detail by remember(initialImei) { mutableStateOf<WidgetImeiLookupDetail?>(null) }
+    var searched by remember(initialImei) { mutableStateOf(false) }
 
     LaunchedEffect(initialImei) {
         if (!initialImei.isNullOrBlank()) {
+            query = initialImei
             detail = repo.lookupImeiDetails(initialImei)
             searched = true
+        } else {
+            detail = null
+            searched = false
         }
     }
 
@@ -1275,6 +1408,7 @@ fun ImeiLookupOverlayForm(
             salesmanId = "",
             alreadyInCart = emptySet(),
             autoStartScan = autoScan,
+            autoStartNonce = autoStartNonce,
             onValidateImei = { imei, _, _ ->
                 val d = repo.lookupImeiDetails(imei)
                 if (d == null) {

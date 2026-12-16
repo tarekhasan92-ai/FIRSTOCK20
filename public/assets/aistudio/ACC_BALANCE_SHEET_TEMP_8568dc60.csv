@@ -1,0 +1,19 @@
+﻿GR_NO,GR_NAME,GR_PARENT,GR_PRIMARY_TYPE,GR_AMOUNT
+2,Cash in Hand,Current Assets,1,155780.00
+3,Sundry Debtors,Current Assets,1,3941079.00
+6,Sundry Creditors,Current Liabilities,2,886724.92
+22, Opening Balance,Profit & Loss Accounts,2,672588.67
+30,Cash in Hand,Current Assets,1,5330195.00
+31,Sundry Debtors,Current Assets,1,6978357.88
+32,Sundry Creditors,Current Liabilities,2,47835315.55
+34,Itel Dealer,Current Assets,1,-4955265.00
+35,Nadim Villa,Current Assets,1,12020.00
+39,Realme,Current Assets,1,860807.00
+41,Uazzal Bhai Somprity,Current Assets,1,20500.00
+42,Uzzal Current Acc.,Current Assets,1,13987619.00
+43,Infinix Mouchak,Loan Accounts,2,-2670508.00
+45,Retailer Back Margin,Current Liabilities,2,469607.05
+46,Tecno Mouchek,Loan Accounts,2,-5595374.00
+47,Walton,Loan Accounts,2,-1137700.00
+48,Closing Stock,Current Assets,1,33191555.54
+49,Current Period,Profit & Loss Accounts,2,8729735.83

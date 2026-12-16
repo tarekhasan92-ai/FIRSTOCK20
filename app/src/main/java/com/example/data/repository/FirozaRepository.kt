@@ -5606,27 +5606,31 @@ class FirozaRepository(
             )
         }
 
-        val targetSalesmen = if (user.isAdmin) {
-            users.filter { it.role == "salesman" && it.active }
+        val candidateSalesmen = if (user.isAdmin) {
+            users.filter { it.role == "salesman" }
         } else {
             users.filter { it.id == user.id }
         }
-        val salesmenCash = targetSalesmen.map { s ->
+        val salesmenCash = candidateSalesmen.mapNotNull { s ->
             val sSales = sales.filter { it.salesmanId == s.id }
             val sPay = payments.filter { it.salesmanId == s.id }
             val sDep = deposits.filter { it.salesmanId == s.id }
             val sMov = movements.filter { it.salesmanId == s.id }
             val cash = sSales.sumOf { it.paid } + sPay.sumOf { it.amount } - sDep.sumOf { it.amount }
             val held = sMov.sumOf { if (it.kind == "issue") it.qty else -it.qty }
-            com.example.widget.WidgetSalesmanCashItem(
-                id = s.id,
-                fullName = s.fullName,
-                phone = s.phone,
-                salesTotal = sSales.sumOf { it.total },
-                deposited = sDep.sumOf { it.amount },
-                cashInHand = cash,
-                heldQty = held
-            )
+            if (!s.active && user.isAdmin && kotlin.math.abs(cash) <= 0.01 && held <= 0) {
+                null
+            } else {
+                com.example.widget.WidgetSalesmanCashItem(
+                    id = s.id,
+                    fullName = s.fullName,
+                    phone = s.phone,
+                    salesTotal = sSales.sumOf { it.total },
+                    deposited = sDep.sumOf { it.amount },
+                    cashInHand = cash,
+                    heldQty = held
+                )
+            }
         }.sortedByDescending { it.cashInHand }
 
         val supplierDues = if (user.isAdmin) {

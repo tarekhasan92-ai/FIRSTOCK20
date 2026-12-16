@@ -115,7 +115,7 @@ private fun DailySummaryContent(context: Context, s: WidgetSnapshot) {
                     value = Formatters.money(s.monthSales),
                     modifier = GlanceModifier.defaultWeight(),
                     onClick = actionStartActivity(
-                        WidgetOverlayOps.overlayIntent(context, WidgetOverlayOps.OP_IMEI_LOOKUP, autoScan = true)
+                        WidgetDeepLinks.launchIntent(context, "SALES")
                     )
                 )
             }

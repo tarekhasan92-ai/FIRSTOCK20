@@ -47,6 +47,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -84,6 +86,7 @@ class WidgetQuickActionActivity : ComponentActivity() {
     private var initialSupplierState = mutableStateOf<String?>(null)
     private var initialImeiState = mutableStateOf<String?>(null)
     private var autoScanState = mutableStateOf(false)
+    private var launchNonceState = mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -117,8 +120,9 @@ class WidgetQuickActionActivity : ComponentActivity() {
             FirozaTheme {
                 CompositionLocalProvider(LocalAppLang provides lang) {
                     val op = activeOpState.value
-                    var busy by remember(op) { mutableStateOf(false) }
-                    var errorText by remember(op) { mutableStateOf<String?>(null) }
+                    val launchNonce = launchNonceState.intValue
+                    var busy by remember(op, launchNonce) { mutableStateOf(false) }
+                    var errorText by remember(op, launchNonce) { mutableStateOf<String?>(null) }
 
                     val opTitle = when (op) {
                         WidgetOverlayOps.OP_QUICK_SALE -> str(StrKey.newSale)
@@ -261,128 +265,134 @@ class WidgetQuickActionActivity : ComponentActivity() {
                                             Toast.makeText(this@WidgetQuickActionActivity, msg, Toast.LENGTH_SHORT).show()
                                             finish()
                                         }
-                                        when (op) {
-                                            WidgetOverlayOps.OP_QUICK_SALE -> QuickSaleOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                products = products,
-                                                imeis = imeis,
-                                                movements = movements,
-                                                retailers = retailers,
-                                                users = users,
-                                                initialSalesmanId = initialSalesmanIdState.value,
-                                                initialRetailerId = initialRetailerIdState.value,
-                                                initialImei = initialImeiState.value,
-                                                autoScan = autoScanState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onSwitchToCollect = { rid ->
-                                                    initialRetailerIdState.value = rid
-                                                    activeOpState.value = WidgetOverlayOps.OP_COLLECT_PAYMENT
-                                                },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_COLLECT_PAYMENT -> CollectPaymentOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                retailers = retailers,
-                                                initialRetailerId = initialRetailerIdState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_DEPOSIT -> DepositOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                users = users,
-                                                salesmanCashMap = salesmanCashMap,
-                                                initialSalesmanId = initialSalesmanIdState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_STOCK_ISSUE -> StockIssueOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                products = products,
-                                                imeis = imeis,
-                                                users = users,
-                                                initialSalesmanId = initialSalesmanIdState.value,
-                                                initialImei = initialImeiState.value,
-                                                autoScan = autoScanState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_RETURN_DAMAGE -> ReturnDamageOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                products = products,
-                                                imeis = imeis,
-                                                movements = movements,
-                                                users = users,
-                                                initialSalesmanId = initialSalesmanIdState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_RECEIVE_STOCK -> ReceiveStockOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                products = products,
-                                                receipts = receipts,
-                                                initialProductId = initialProductIdState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_PAY_SUPPLIER -> PaySupplierOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                suppliers = supplierBalances,
-                                                initialSupplier = initialSupplierState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onCompleted = finishSuccess
-                                            )
-                                            WidgetOverlayOps.OP_IMEI_LOOKUP -> ImeiLookupOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                initialImei = initialImeiState.value,
-                                                autoScan = autoScanState.value,
-                                                onTriggerSell = { imei, smId ->
-                                                    initialImeiState.value = imei
-                                                    initialSalesmanIdState.value = smId
-                                                    autoScanState.value = false
-                                                    activeOpState.value = WidgetOverlayOps.OP_QUICK_SALE
-                                                },
-                                                onTriggerIssue = { imei ->
-                                                    initialImeiState.value = imei
-                                                    autoScanState.value = false
-                                                    activeOpState.value = WidgetOverlayOps.OP_STOCK_ISSUE
-                                                }
-                                            )
-                                            WidgetOverlayOps.OP_DEALER_BLOCK -> DealerBlockOverlayForm(
-                                                user = current,
-                                                repo = repo,
-                                                riskRows = dealerRisks,
-                                                initialRetailerId = initialRetailerIdState.value,
-                                                busy = busy,
-                                                onSetBusy = { busy = it },
-                                                onError = { errorText = it },
-                                                onSwitchToCollect = { rid ->
-                                                    initialRetailerIdState.value = rid
-                                                    activeOpState.value = WidgetOverlayOps.OP_COLLECT_PAYMENT
-                                                },
-                                                onCompleted = finishSuccess
-                                            )
+                                        key(op, launchNonce) {
+                                            when (op) {
+                                                WidgetOverlayOps.OP_QUICK_SALE -> QuickSaleOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    products = products,
+                                                    imeis = imeis,
+                                                    movements = movements,
+                                                    retailers = retailers,
+                                                    users = users,
+                                                    initialSalesmanId = initialSalesmanIdState.value,
+                                                    initialRetailerId = initialRetailerIdState.value,
+                                                    initialProductId = initialProductIdState.value,
+                                                    initialImei = initialImeiState.value,
+                                                    autoScan = autoScanState.value,
+                                                    autoStartNonce = launchNonce,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onSwitchToCollect = { rid ->
+                                                        initialRetailerIdState.value = rid
+                                                        activeOpState.value = WidgetOverlayOps.OP_COLLECT_PAYMENT
+                                                    },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_COLLECT_PAYMENT -> CollectPaymentOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    retailers = retailers,
+                                                    initialRetailerId = initialRetailerIdState.value,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_DEPOSIT -> DepositOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    users = users,
+                                                    salesmanCashMap = salesmanCashMap,
+                                                    initialSalesmanId = initialSalesmanIdState.value,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_STOCK_ISSUE -> StockIssueOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    products = products,
+                                                    imeis = imeis,
+                                                    users = users,
+                                                    initialSalesmanId = initialSalesmanIdState.value,
+                                                    initialImei = initialImeiState.value,
+                                                    autoScan = autoScanState.value,
+                                                    autoStartNonce = launchNonce,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_RETURN_DAMAGE -> ReturnDamageOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    products = products,
+                                                    imeis = imeis,
+                                                    movements = movements,
+                                                    users = users,
+                                                    initialSalesmanId = initialSalesmanIdState.value,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_RECEIVE_STOCK -> ReceiveStockOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    products = products,
+                                                    receipts = receipts,
+                                                    initialProductId = initialProductIdState.value,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_PAY_SUPPLIER -> PaySupplierOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    suppliers = supplierBalances,
+                                                    initialSupplier = initialSupplierState.value,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onCompleted = finishSuccess
+                                                )
+                                                WidgetOverlayOps.OP_IMEI_LOOKUP -> ImeiLookupOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    initialImei = initialImeiState.value,
+                                                    autoScan = autoScanState.value,
+                                                    autoStartNonce = launchNonce,
+                                                    onTriggerSell = { imei, smId ->
+                                                        initialImeiState.value = imei
+                                                        initialSalesmanIdState.value = smId
+                                                        autoScanState.value = false
+                                                        activeOpState.value = WidgetOverlayOps.OP_QUICK_SALE
+                                                    },
+                                                    onTriggerIssue = { imei ->
+                                                        initialImeiState.value = imei
+                                                        autoScanState.value = false
+                                                        activeOpState.value = WidgetOverlayOps.OP_STOCK_ISSUE
+                                                    }
+                                                )
+                                                WidgetOverlayOps.OP_DEALER_BLOCK -> DealerBlockOverlayForm(
+                                                    user = current,
+                                                    repo = repo,
+                                                    riskRows = dealerRisks,
+                                                    initialRetailerId = initialRetailerIdState.value,
+                                                    busy = busy,
+                                                    onSetBusy = { busy = it },
+                                                    onError = { errorText = it },
+                                                    onSwitchToCollect = { rid ->
+                                                        initialRetailerIdState.value = rid
+                                                        activeOpState.value = WidgetOverlayOps.OP_COLLECT_PAYMENT
+                                                    },
+                                                    onCompleted = finishSuccess
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -396,6 +406,7 @@ class WidgetQuickActionActivity : ComponentActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        setIntent(intent)
         readExtras(intent)
     }
 
@@ -408,6 +419,7 @@ class WidgetQuickActionActivity : ComponentActivity() {
         initialSupplierState.value = intent.getStringExtra(WidgetOverlayOps.EXTRA_SUPPLIER)
         initialImeiState.value = intent.getStringExtra(WidgetOverlayOps.EXTRA_IMEI)
         autoScanState.value = intent.getBooleanExtra(WidgetOverlayOps.EXTRA_AUTO_SCAN, false)
+        launchNonceState.intValue += 1
     }
 }
 
