@@ -830,3 +830,309 @@ fun RetailerExcelImportDialog(
         }
     }
 }
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun VoucherExcelImportDialog(
+    busy: Boolean,
+    onDismiss: () -> Unit,
+    onConfirmImport: (lines: List<com.example.domain.BulkVoucherImportLine>) -> Unit,
+    onShowToast: (String) -> Unit
+) {
+    val context = LocalContext.current
+    val lang = LocalAppLang.current
+    val semantic = LocalSemanticColors.current
+
+    var pickedFileName by remember { mutableStateOf<String?>(null) }
+    var lastReadRows by remember { mutableStateOf<List<List<String>>?>(null) }
+    var lastReadError by remember { mutableStateOf<String?>(null) }
+
+    val preview = remember(lastReadRows, lastReadError) {
+        val rows = lastReadRows ?: return@remember null
+        ExcelImportHelper.parseVouchersPreview(rows, lastReadError)
+    }
+
+    val pickFileLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            pickedFileName = uri.lastPathSegment?.substringAfterLast('/') ?: "vouchers.xlsx"
+            val read = ExcelImportHelper.readSpreadsheetFromUri(context, uri)
+            lastReadRows = read.rows
+            lastReadError = read.errorMessage
+        }
+    }
+
+    val saveSampleLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/vnd.openxmlformats-officedocument.spreadsheetml.sheet")
+    ) { uri ->
+        if (uri != null) {
+            val bytes = ExcelImportHelper.buildSampleVouchersXlsxBytes()
+            PrintAndExport.writeBytesToUri(context, uri, bytes)
+            onShowToast(
+                if (lang == AppLang.BN) "স্যাম্পল ভাউচার এক্সেল (.xlsx) সেভ হয়েছে"
+                else "Sample Vouchers Excel (.xlsx) saved"
+            )
+        }
+    }
+
+    val validLines = preview?.lines?.filter { it.isValid }.orEmpty()
+    val errorLines = preview?.lines?.filter { !it.isValid }.orEmpty()
+    val totalAmountSum = validLines.sumOf { it.amount }
+
+    Dialog(
+        onDismissRequest = onDismiss,
+        properties = DialogProperties(usePlatformDefaultWidth = false)
+    ) {
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 20.dp)
+                .widthIn(max = 720.dp),
+            shape = FirozaCardShape,
+            tonalElevation = 4.dp,
+            color = MaterialTheme.colorScheme.surface
+        ) {
+            Column(
+                modifier = Modifier
+                    .padding(18.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        Icons.Default.TableView,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Text(
+                        text = if (lang == AppLang.BN) "ভাউচার ও পূর্বের ইনভয়েস ইমপোর্ট" else "Import Vouchers & Past Invoices",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+
+                Card(
+                    shape = FirozaCardShape,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = if (lang == AppLang.BN)
+                                "সমর্থিত ফরম্যাট: .xlsx (Excel) অথবা .csv (UTF-8)"
+                            else
+                                "Supported formats: .xlsx (Excel) or .csv (UTF-8)",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                        Text(
+                            text = if (lang == AppLang.BN)
+                                "কলাম: voucher_type (Sale/Receipt/Expense/Payment), voucher_date, party_name, reference_no, amount, paid_amount, notes।\nপুর্বের সমস্ত বিক্রয়, কালেকশন, খরচ এবং পেমেন্ট ভাউচার এক ক্লিকে লেজারে যোগ হবে।"
+                            else
+                                "Columns: voucher_type (Sale/Receipt/Expense/Payment), voucher_date, party_name, reference_no, amount, paid_amount, notes.\nPast sales, collections, expenses, and payments automatically post to ledger and reports.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+
+                FirozaResponsivePair(
+                    minTwoColumnWidth = 300.dp,
+                    spacing = 8.dp,
+                    first = { mod ->
+                        Button(
+                            onClick = {
+                                pickFileLauncher.launch(
+                                    arrayOf(
+                                        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                                        "text/csv",
+                                        "text/comma-separated-values",
+                                        "text/*",
+                                        "*/*"
+                                    )
+                                )
+                            },
+                            shape = FirozaButtonShape,
+                            modifier = mod.heightIn(min = 48.dp).testTag("voucher_excel_pick_file_btn")
+                        ) {
+                            Icon(Icons.Default.UploadFile, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (lang == AppLang.BN) "ফাইল বেছে নিন" else "Choose File", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    },
+                    second = { mod ->
+                        OutlinedButton(
+                            onClick = { saveSampleLauncher.launch("firoza_vouchers_bulk_sample.xlsx") },
+                            shape = FirozaButtonShape,
+                            modifier = mod.heightIn(min = 48.dp).testTag("voucher_excel_download_sample_btn")
+                        ) {
+                            Icon(Icons.Default.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(if (lang == AppLang.BN) "স্যাম্পল ডাউনলোড" else "Download Sample", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        }
+                    }
+                )
+
+                if (pickedFileName != null) {
+                    Text(
+                        text = "${if (lang == AppLang.BN) "নির্বাচিত ফাইল" else "File"}: $pickedFileName",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (preview != null) {
+                    HorizontalDivider()
+                    if (preview.fatalError != null) {
+                        Card(
+                            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
+                            shape = FirozaCardShape
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(12.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.error)
+                                Text(preview.fatalError, color = MaterialTheme.colorScheme.onErrorContainer)
+                            }
+                        }
+                    } else {
+                        Text(
+                            text = str(StrKey.excelImportSummary),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        FlowRow(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            StatusPill(
+                                text = if (lang == AppLang.BN) "সঠিক এন্ট্রি: ${validLines.size}" else "Valid Vouchers: ${validLines.size}",
+                                containerColor = MaterialTheme.colorScheme.primaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            StatusPill(
+                                text = if (lang == AppLang.BN) "মোট পরিমাণ: ${Formatters.money(totalAmountSum)}" else "Total Amount: ${Formatters.money(totalAmountSum)}",
+                                containerColor = semantic.successContainer,
+                                contentColor = semantic.success
+                            )
+                            if (errorLines.isNotEmpty()) {
+                                StatusPill(
+                                    text = if (lang == AppLang.BN) "ত্রুটি: ${errorLines.size}" else "Errors: ${errorLines.size}",
+                                    containerColor = MaterialTheme.colorScheme.errorContainer,
+                                    contentColor = MaterialTheme.colorScheme.error
+                                )
+                            }
+                        }
+
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .heightIn(max = 260.dp)
+                                .verticalScroll(rememberScrollState()),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            preview.lines.forEach { line ->
+                                Card(
+                                    shape = FirozaCardShape,
+                                    colors = CardDefaults.cardColors(
+                                        containerColor = if (line.error != null) MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.35f)
+                                        else MaterialTheme.colorScheme.surfaceContainerLow
+                                    ),
+                                    border = BorderStroke(
+                                        1.dp,
+                                        if (line.error != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outlineVariant
+                                    )
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = "${line.voucherType}: ${line.partyName}",
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodyMedium,
+                                                modifier = Modifier.weight(1f),
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Icon(
+                                                imageVector = if (line.isValid) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                                                contentDescription = null,
+                                                tint = if (line.isValid) semantic.success else MaterialTheme.colorScheme.error,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                        Text(
+                                            text = "${str(StrKey.date)}: ${line.date ?: "-"} · ${str(StrKey.amount)}: ${Formatters.money(line.amount)} · Paid: ${Formatters.money(line.paidAmount)}",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        if (!line.notes.isNullOrBlank()) {
+                                            Text(
+                                                text = line.notes,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.primary,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        if (line.error != null) {
+                                            Text(
+                                                text = line.error,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End
+                ) {
+                    TextButton(
+                        onClick = onDismiss,
+                        shape = FirozaButtonShape,
+                        modifier = Modifier.heightIn(min = 48.dp)
+                    ) {
+                        Text(str(StrKey.cancel))
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = {
+                            onConfirmImport(validLines)
+                        },
+                        enabled = !busy && validLines.isNotEmpty(),
+                        shape = FirozaButtonShape,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("voucher_excel_confirm_btn")
+                    ) {
+                        Text(
+                            if (validLines.isNotEmpty()) "${str(StrKey.confirmAndImport)} (${validLines.size})"
+                            else str(StrKey.confirmAndImport)
+                        )
+                    }
+                }
+            }
+        }
+    }
+}

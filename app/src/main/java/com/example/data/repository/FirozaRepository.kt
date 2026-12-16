@@ -5758,6 +5758,199 @@ class FirozaRepository(
         )
     }
 
+    suspend fun importVouchersBatch(
+        actorId: String,
+        lines: List<com.example.domain.BulkVoucherImportLine>
+    ): com.example.domain.BulkVoucherImportSummary {
+        val actor = requireActiveUser(actorId)
+        val actorIsManager = isManager(actor)
+        val validLines = lines.filter { it.isValid }
+        if (validLines.isEmpty()) {
+            throw IllegalArgumentException("No valid voucher rows to import")
+        }
+
+        var createdSales = 0
+        var createdReceipts = 0
+        var createdExpenses = 0
+        var totalAmount = 0.0
+
+        db.withTransaction {
+            val now = System.currentTimeMillis()
+            val retailersByName = db.retailerDao().getAll().associateBy { it.name.trim().lowercase() }
+            val defaultSalesmanId = actor.id
+
+            validLines.forEachIndexed { idx, line ->
+                val vDateMillis = Formatters.parseLocalDateStartMillis(line.date ?: "") ?: (now + idx)
+                val typeLower = line.voucherType.trim().lowercase()
+                val partyClean = line.partyName.trim()
+
+                when {
+                    typeLower.contains("sale") || typeLower.contains("invoice") || typeLower.contains("বিক্রয়") -> {
+                        val matchedRetailer = retailersByName[partyClean.lowercase()]
+                        val retailerId = matchedRetailer?.id ?: run {
+                            val newId = UUID.randomUUID().toString()
+                            db.retailerDao().insert(
+                                RetailerEntity(
+                                    id = newId,
+                                    name = partyClean,
+                                    phone = null,
+                                    address = null,
+                                    salesmanId = defaultSalesmanId,
+                                    createdAt = now + idx
+                                )
+                            )
+                            newId
+                        }
+                        db.saleDao().insert(
+                            SaleEntity(
+                                id = UUID.randomUUID().toString(),
+                                salesmanId = matchedRetailer?.salesmanId ?: defaultSalesmanId,
+                                retailerId = retailerId,
+                                subtotal = line.amount,
+                                total = line.amount,
+                                paid = line.paidAmount,
+                                createdAt = vDateMillis
+                            )
+                        )
+                        if (line.paidAmount > 0.0) {
+                            db.retailerPaymentDao().insert(
+                                RetailerPaymentEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    retailerId = retailerId,
+                                    salesmanId = matchedRetailer?.salesmanId ?: defaultSalesmanId,
+                                    amount = line.paidAmount,
+                                    note = "Advance / Paid on sale ${line.referenceNo ?: ""}",
+                                    createdAt = vDateMillis + 1L
+                                )
+                            )
+                        }
+                        createdSales++
+                        totalAmount += line.amount
+                    }
+                    typeLower.contains("receipt") || typeLower.contains("collection") || typeLower.contains("জমা") -> {
+                        val matchedRetailer = retailersByName[partyClean.lowercase()]
+                        val retailerId = matchedRetailer?.id ?: run {
+                            val newId = UUID.randomUUID().toString()
+                            db.retailerDao().insert(
+                                RetailerEntity(
+                                    id = newId,
+                                    name = partyClean,
+                                    phone = null,
+                                    address = null,
+                                    salesmanId = defaultSalesmanId,
+                                    createdAt = now + idx
+                                )
+                            )
+                            newId
+                        }
+                        db.retailerPaymentDao().insert(
+                            RetailerPaymentEntity(
+                                id = UUID.randomUUID().toString(),
+                                retailerId = retailerId,
+                                salesmanId = matchedRetailer?.salesmanId ?: defaultSalesmanId,
+                                amount = line.amount,
+                                note = line.notes ?: "Collection (${line.referenceNo ?: "Excel"})",
+                                createdAt = vDateMillis + idx
+                            )
+                        )
+                        createdReceipts++
+                        totalAmount += line.amount
+                    }
+                    typeLower.contains("expense") || typeLower.contains("cost") || typeLower.contains("খরচ") -> {
+                        db.expenseDao().insert(
+                            ExpenseEntity(
+                                id = UUID.randomUUID().toString(),
+                                category = line.notes ?: "General Expense",
+                                title = partyClean,
+                                amount = line.amount,
+                                salesmanId = null,
+                                spentOn = line.date ?: Formatters.todayIsoDhaka(),
+                                note = line.notes,
+                                createdBy = actor.id,
+                                createdAt = vDateMillis + idx
+                            )
+                        )
+                        createdExpenses++
+                        totalAmount += line.amount
+                    }
+                    typeLower.contains("payment") || typeLower.contains("supplier") -> {
+                        db.supplierPaymentDao().insert(
+                            SupplierPaymentEntity(
+                                id = UUID.randomUUID().toString(),
+                                supplier = partyClean,
+                                amount = line.amount,
+                                note = line.notes ?: "Supplier payment (${line.referenceNo ?: "Excel"})",
+                                receivedBy = actor.id,
+                                createdAt = vDateMillis + idx
+                            )
+                        )
+                        createdExpenses++
+                        totalAmount += line.amount
+                    }
+                    else -> {
+                        val matchedRetailer = retailersByName[partyClean.lowercase()]
+                        if (matchedRetailer != null) {
+                            db.retailerPaymentDao().insert(
+                                RetailerPaymentEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    retailerId = matchedRetailer.id,
+                                    salesmanId = matchedRetailer.salesmanId,
+                                    amount = line.amount,
+                                    note = line.notes ?: "Voucher (${line.referenceNo ?: "Excel"})",
+                                    createdAt = vDateMillis + idx
+                                )
+                            )
+                            createdReceipts++
+                        } else {
+                            db.expenseDao().insert(
+                                ExpenseEntity(
+                                    id = UUID.randomUUID().toString(),
+                                    category = line.notes ?: "Voucher Expense",
+                                    title = partyClean,
+                                    amount = line.amount,
+                                    salesmanId = null,
+                                    spentOn = line.date ?: Formatters.todayIsoDhaka(),
+                                    note = line.notes,
+                                    createdBy = actor.id,
+                                    createdAt = vDateMillis + idx
+                                )
+                            )
+                            createdExpenses++
+                        }
+                        totalAmount += line.amount
+                    }
+                }
+            }
+
+            db.auditAndExportDao().insertAudit(
+                BusinessAuditEntity(
+                    id = UUID.randomUUID().toString(),
+                    actor = actor.id,
+                    action = "voucher_excel_bulk_import",
+                    entity = "vouchers",
+                    entityId = UUID.randomUUID().toString(),
+                    reason = "Imported $createdSales sales, $createdReceipts receipts, $createdExpenses expenses (total $totalAmount)",
+                    beforeData = null,
+                    afterData = JSONObject()
+                        .put("sales", createdSales)
+                        .put("receipts", createdReceipts)
+                        .put("expenses", createdExpenses)
+                        .put("total_amount", totalAmount)
+                        .toString(),
+                    createdAt = now
+                )
+            )
+        }
+
+        syncEngine.scheduleDebouncedPush()
+        return com.example.domain.BulkVoucherImportSummary(
+            createdSales = createdSales,
+            createdReceipts = createdReceipts,
+            createdExpenses = createdExpenses,
+            totalAmount = totalAmount
+        )
+    }
+
     private fun parseTimestamp(raw: Any?): Long {
         return when (raw) {
             is Number -> raw.toLong()

@@ -1105,4 +1105,145 @@ object ExcelImportHelper {
         .replace(">", "&gt;")
         .replace("\"", "&quot;")
         .replace("'", "&apos;")
+
+    // =========================================================================
+    // 4. VOUCHER & PAST INVOICE BULK IMPORT PARSER
+    // =========================================================================
+
+    fun parseVouchersPreview(
+        tableRows: List<List<String>>,
+        readError: String? = null
+    ): com.example.domain.BulkVoucherImportPreview {
+        if (readError != null) {
+            return com.example.domain.BulkVoucherImportPreview(emptyList(), 0, fatalError = readError)
+        }
+        if (tableRows.isEmpty()) {
+            return com.example.domain.BulkVoucherImportPreview(emptyList(), 0, fatalError = "Spreadsheet has no data rows.")
+        }
+
+        val headerRow = tableRows.first()
+        val normalizedHeaders = headerRow.map { normalizeHeaderKey(it) }
+        val hasHeader = normalizedHeaders.any { h ->
+            h.contains("voucher") || h.contains("type") || h.contains("amount") || h.contains("party") || h.contains("vouchertype") || h.contains("পরিমাণ") || h.contains("ধরন")
+        }
+
+        fun findCol(vararg aliases: String): Int {
+            if (!hasHeader) return -1
+            for (a in aliases) {
+                val idx = normalizedHeaders.indexOfFirst { it == a || it.startsWith("${a}_") || it.contains(a) }
+                if (idx >= 0) return idx
+            }
+            return -1
+        }
+
+        val typeIdx = if (hasHeader) findCol("voucher_type", "type", "category", "v_type", "ভাউচার_টাইপ", "ধরন").takeIf { it >= 0 } ?: 0 else 0
+        val dateIdx = if (hasHeader) findCol("voucher_date", "date", "transaction_date", "তারিখ") else 1
+        val partyIdx = if (hasHeader) findCol("party_name", "party", "customer", "retailer", "supplier", "name", "পার্টি", "নাম") else 2
+        val refIdx = if (hasHeader) findCol("reference_no", "invoice_no", "ref", "challan", "রেফারেন্স", "চালান") else 3
+        val amtIdx = if (hasHeader) findCol("amount", "total", "total_amount", "মূল্য", "টাকা", "পরিমাণ") else 4
+        val paidIdx = if (hasHeader) findCol("paid_amount", "paid", "collection", "পরিশোধ", "জমা") else 5
+        val notesIdx = if (hasHeader) findCol("notes", "remark", "description", "নোট", "মন্তব্য") else 6
+
+        val dataRows = if (hasHeader) tableRows.drop(1) else tableRows
+        if (dataRows.isEmpty()) {
+            return com.example.domain.BulkVoucherImportPreview(emptyList(), 0, fatalError = "No voucher rows found under header.")
+        }
+
+        val lines = mutableListOf<com.example.domain.BulkVoucherImportLine>()
+        dataRows.forEachIndexed { idx, cols ->
+            val excelRowNum = idx + (if (hasHeader) 2 else 1)
+            val typeRaw = cols.getOrNull(typeIdx)?.trim().orEmpty()
+            if (typeRaw.isEmpty()) return@forEachIndexed
+
+            val dateStr = normalizeIsoDateOrNull(cols.getOrNull(dateIdx))
+            val partyName = cols.getOrNull(partyIdx)?.trim().orEmpty()
+            val refNo = cols.getOrNull(refIdx)?.trim()?.ifBlank { null }
+            val amtVal = parseNumber(cols.getOrNull(amtIdx)) ?: 0.0
+            val paidVal = parseNumber(cols.getOrNull(paidIdx)) ?: 0.0
+            val notes = cols.getOrNull(notesIdx)?.trim()?.ifBlank { null }
+
+            var error: String? = null
+            val vType = when {
+                typeRaw.contains("sale", true) || typeRaw.contains("invoice", true) || typeRaw.contains("বিক্রয়", true) -> "Sale"
+                typeRaw.contains("receipt", true) || typeRaw.contains("collection", true) || typeRaw.contains("জমা", true) || typeRaw.contains("রিসিট", true) -> "Receipt"
+                typeRaw.contains("payment", true) || typeRaw.contains("pay", true) || typeRaw.contains("পরিশোধ", true) -> "Payment"
+                typeRaw.contains("expense", true) || typeRaw.contains("cost", true) || typeRaw.contains("খরচ", true) -> "Expense"
+                else -> typeRaw
+            }
+
+            if (partyName.isBlank()) {
+                error = "Row $excelRowNum: party name is required"
+            } else if (amtVal <= 0.0) {
+                error = "Row $excelRowNum: amount must be greater than zero"
+            }
+
+            lines += com.example.domain.BulkVoucherImportLine(
+                rowNumber = excelRowNum,
+                voucherType = vType,
+                date = dateStr,
+                partyName = partyName,
+                referenceNo = refNo,
+                amount = amtVal,
+                paidAmount = paidVal.coerceAtLeast(0.0),
+                notes = notes,
+                error = error
+            )
+        }
+
+        return com.example.domain.BulkVoucherImportPreview(
+            lines = lines,
+            totalRowsRead = dataRows.size
+        )
+    }
+
+    fun buildSampleVouchersXlsxBytes(): ByteArray {
+        val headers = listOf(
+            "voucher_type",
+            "voucher_date",
+            "party_name",
+            "reference_no",
+            "amount",
+            "paid_amount",
+            "notes"
+        )
+        val rows = listOf(
+            listOf(
+                "Sale",
+                "2026-12-01",
+                "Bismillah Telecom",
+                "INV-1001",
+                "25000",
+                "10000",
+                "Previous Sale Invoice"
+            ),
+            listOf(
+                "Receipt",
+                "2026-12-02",
+                "Bismillah Telecom",
+                "MON-001",
+                "15000",
+                "15000",
+                "Cash collection against due"
+            ),
+            listOf(
+                "Expense",
+                "2026-12-03",
+                "Shop Rent",
+                "EXP-01",
+                "8000",
+                "8000",
+                "Monthly shop rent"
+            ),
+            listOf(
+                "Payment",
+                "2026-12-04",
+                "Transsion BD",
+                "PAY-01",
+                "50000",
+                "50000",
+                "Supplier due payment"
+            )
+        )
+        return buildXlsxBytes(sheetName = "Vouchers_Past_Invoices", headers = headers, rows = rows, numericColIndices = setOf(4, 5))
+    }
 }

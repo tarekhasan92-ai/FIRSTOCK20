@@ -643,3 +643,31 @@ data class SrDailyTaskSummary(
         get() = totalPendingCount + completedTodayCount
 }
 
+data class BulkVoucherImportLine(
+    val rowNumber: Int,
+    val voucherType: String,
+    val date: String?,
+    val partyName: String,
+    val referenceNo: String?,
+    val amount: Double,
+    val paidAmount: Double,
+    val notes: String?,
+    val error: String? = null
+) {
+    val isValid: Boolean get() = error == null
+}
+
+data class BulkVoucherImportPreview(
+    val lines: List<BulkVoucherImportLine>,
+    val totalRowsRead: Int,
+    val warningMessages: List<String> = emptyList(),
+    val fatalError: String? = null
+)
+
+data class BulkVoucherImportSummary(
+    val createdSales: Int,
+    val createdReceipts: Int,
+    val createdExpenses: Int,
+    val totalAmount: Double
+)
+

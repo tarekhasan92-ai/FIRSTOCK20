@@ -671,6 +671,29 @@ class MainViewModel(
         }
     }
 
+    fun importVouchersFromExcel(
+        lines: List<com.example.domain.BulkVoucherImportLine>,
+        onSuccess: (com.example.domain.BulkVoucherImportSummary) -> Unit = {}
+    ) {
+        val actorId = currentUser.value?.id ?: return
+        viewModelScope.launch {
+            _busy.value = true
+            try {
+                val summary = repo.importVouchersBatch(
+                    actorId = actorId,
+                    lines = lines
+                )
+                onWidgetsInvalidated()
+                _events.emit(UiEvent.ShowMessage("Successfully imported ${summary.createdSales} sales, ${summary.createdReceipts} receipts, ${summary.createdExpenses} expenses", false))
+                onSuccess(summary)
+            } catch (e: Exception) {
+                _events.emit(UiEvent.ShowMessage(e.message ?: "Voucher import failed", true))
+            } finally {
+                _busy.value = false
+            }
+        }
+    }
+
     fun setRetailerAssignments(
         retailerId: String,
         primarySalesmanId: String,
