@@ -248,52 +248,53 @@ fun AuthScreen(
                                 Text(str(StrKey.signIn))
                             }
 
-                            FirozaResponsivePair(
-                                minTwoColumnWidth = 340.dp,
-                                spacing = 8.dp,
-                                first = { mod ->
-                                    OutlinedButton(
-                                        onClick = {
-                                            email = FirozaRepository.DEMO_OWNER_EMAIL
-                                            password = FirozaRepository.DEMO_OWNER_PASS
-                                            errorMsg = null
-                                        },
-                                        shape = FirozaButtonShape,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = mod
-                                            .heightIn(min = 48.dp)
-                                            .testTag("auth_fill_owner_btn")
-                                    ) {
-                                        Text(
-                                            text = str(StrKey.quickSignInOwner),
-                                            maxLines = 2,
-                                            textAlign = TextAlign.Center,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
-                                },
-                                second = { mod ->
-                                    OutlinedButton(
-                                        onClick = {
-                                            email = FirozaRepository.DEMO_SALESMAN_EMAIL
-                                            password = FirozaRepository.DEMO_SALESMAN_PASS
-                                            errorMsg = null
-                                        },
-                                        shape = FirozaButtonShape,
-                                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
-                                        modifier = mod
-                                            .heightIn(min = 48.dp)
-                                            .testTag("auth_fill_salesman_btn")
-                                    ) {
-                                        Text(
-                                            text = str(StrKey.quickSignInSalesman),
-                                            maxLines = 2,
-                                            textAlign = TextAlign.Center,
-                                            overflow = TextOverflow.Ellipsis
-                                        )
-                                    }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = {
+                                        email = FirozaRepository.DEMO_OWNER_EMAIL
+                                        password = FirozaRepository.DEMO_OWNER_PASS
+                                        errorMsg = null
+                                    },
+                                    shape = FirozaButtonShape,
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("auth_fill_owner_btn")
+                                ) {
+                                    Text(
+                                        text = str(StrKey.quickSignInOwner),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
                                 }
-                            )
+                                OutlinedButton(
+                                    onClick = {
+                                        email = FirozaRepository.DEMO_SALESMAN_EMAIL
+                                        password = FirozaRepository.DEMO_SALESMAN_PASS
+                                        errorMsg = null
+                                    },
+                                    shape = FirozaButtonShape,
+                                    contentPadding = PaddingValues(horizontal = 6.dp, vertical = 8.dp),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .heightIn(min = 48.dp)
+                                        .testTag("auth_fill_salesman_btn")
+                                ) {
+                                    Text(
+                                        text = str(StrKey.quickSignInSalesman),
+                                        maxLines = 2,
+                                        textAlign = TextAlign.Center,
+                                        overflow = TextOverflow.Ellipsis,
+                                        style = MaterialTheme.typography.labelMedium
+                                    )
+                                }
+                            }
 
                             TextButton(
                                 onClick = { forgotMode = true },

@@ -686,10 +686,13 @@ object ExcelImportHelper {
         val addrIdx = if (hasHeader) findCol("address", "area", "location", "ঠিকানা", "এলাকা") else 2
         val srIdx = if (hasHeader) findCol("salesman", "sr_name", "sr_email", "assigned_sr", "sr", "সেলসম্যান", "এসআর") else 3
         val openBalIdx = if (hasHeader) findCol("opening_balance", "opening_due", "previous_due", "prev_due", "opening", "due", "balance", "ওপেনিং_ব্যালান্স", "পূর্বের_বাকি", "বাকি") else 4
-        val openDateIdx = if (hasHeader) findCol("opening_date", "due_date", "date", "তারিখ") else 5
-        val limitIdx = if (hasHeader) findCol("credit_limit", "limit", "বাকির_সীমা", "লিমিট") else 6
-        val discIdx = if (hasHeader) findCol("discount_percent", "discount", "ডিসকাউন্ট") else 7
-        val dueDaysIdx = if (hasHeader) findCol("payment_due_days", "due_days", "days", "মেয়াদ", "মেয়াদ") else 8
+        val openPaidIdx = if (hasHeader) findCol("opening_paid", "paid", "previous_paid", "advance", "পরিশোধ", "জমা") else 5
+        val openDateIdx = if (hasHeader) findCol("opening_date", "due_date", "date", "তারিখ") else 6
+        val refIdx = if (hasHeader) findCol("opening_reference", "reference", "invoice", "ref", "রেফারেন্স") else 7
+        val notesIdx = if (hasHeader) findCol("opening_notes", "notes", "remark", "note", "নোট", "মন্তব্য") else 8
+        val limitIdx = if (hasHeader) findCol("credit_limit", "limit", "বাকির_সীমা", "লিমিট") else 9
+        val discIdx = if (hasHeader) findCol("discount_percent", "discount", "ডিসকাউন্ট") else 10
+        val dueDaysIdx = if (hasHeader) findCol("payment_due_days", "due_days", "days", "মেয়াদ", "মেয়াদ") else 11
 
         val dataRows = if (hasHeader) tableRows.drop(1) else tableRows
         if (dataRows.isEmpty()) {
@@ -725,7 +728,14 @@ object ExcelImportHelper {
             val rawOpening = cols.getOrNull(openBalIdx)?.trim().orEmpty()
             val openingParsed = parseNumber(rawOpening)
             val openingBalance = openingParsed ?: 0.0
+
+            val rawPaid = cols.getOrNull(openPaidIdx)?.trim().orEmpty()
+            val openingPaid = (parseNumber(rawPaid) ?: 0.0).coerceAtLeast(0.0)
+
             val openingDate = normalizeIsoDateOrNull(cols.getOrNull(openDateIdx))
+            val openingRef = cols.getOrNull(refIdx)?.trim()?.ifBlank { null }
+            val openingNotes = cols.getOrNull(notesIdx)?.trim()?.ifBlank { null }
+
             val creditLimit = (parseNumber(cols.getOrNull(limitIdx)) ?: 0.0).coerceAtLeast(0.0)
             val discountPct = (parseNumber(cols.getOrNull(discIdx)) ?: 0.0).coerceIn(0.0, 100.0)
             val dueDays = (parseNumber(cols.getOrNull(dueDaysIdx))?.toInt() ?: 30).let { if (it <= 0) 30 else it.coerceIn(1, 365) }
@@ -751,7 +761,10 @@ object ExcelImportHelper {
                 salesmanId = matchedSr?.id ?: defaultSalesmanId,
                 salesmanName = matchedSr?.fullName ?: "SR",
                 openingBalance = openingBalance.coerceAtLeast(0.0),
+                openingPaid = openingPaid,
                 openingDate = openingDate,
+                openingReference = openingRef,
+                openingNotes = openingNotes,
                 creditLimit = creditLimit,
                 discountPercent = discountPct,
                 paymentDueDays = dueDays,
@@ -881,7 +894,10 @@ object ExcelImportHelper {
             "address",
             "salesman",
             "opening_balance",
+            "opening_paid",
             "opening_date",
+            "opening_reference",
+            "opening_notes",
             "credit_limit",
             "discount_percent",
             "payment_due_days"
@@ -893,7 +909,10 @@ object ExcelImportHelper {
                 "Konabari Bazar, Gazipur",
                 sr,
                 "45000",
+                "5000",
                 "2026-11-15",
+                "INV-01",
+                "Previous due opening statement",
                 "150000",
                 "2.5",
                 "30"
@@ -904,7 +923,10 @@ object ExcelImportHelper {
                 "Chawrasta, Gazipur",
                 sr,
                 "18500",
+                "0",
                 "2026-11-25",
+                "INV-02",
+                "Opening due",
                 "100000",
                 "1.5",
                 "21"
@@ -915,7 +937,10 @@ object ExcelImportHelper {
                 "Board Bazar, Gazipur",
                 sr,
                 "0",
+                "0",
                 "",
+                "",
+                "No opening due",
                 "80000",
                 "0",
                 "30"
@@ -926,13 +951,16 @@ object ExcelImportHelper {
                 "Joydebpur Road, Gazipur",
                 sr,
                 "72300",
+                "12300",
                 "2026-11-01",
+                "INV-04",
+                "Previous balance with part payment",
                 "200000",
                 "3",
                 "45"
             )
         )
-        return buildXlsxBytes(sheetName = "Retailers_Opening_Due", headers = headers, rows = rows, numericColIndices = setOf(4, 6, 7, 8))
+        return buildXlsxBytes(sheetName = "Retailers_Opening_Due", headers = headers, rows = rows, numericColIndices = setOf(4, 5, 9, 10, 11))
     }
 
     fun buildXlsxBytes(

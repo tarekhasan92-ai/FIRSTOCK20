@@ -1794,6 +1794,20 @@ class FirozaRepository(
                     openingEntries++
                     openingTotal += line.openingBalance
                 }
+                if (line.openingPaid > 0.0) {
+                    val openingMillis = resolveOpeningBalanceTimestamp(line.openingDate ?: defaultOpeningDate, now + idx)
+                    db.retailerPaymentDao().insert(
+                        RetailerPaymentEntity(
+                            id = UUID.randomUUID().toString(),
+                            retailerId = retailerId,
+                            salesmanId = targetSr,
+                            amount = line.openingPaid,
+                            note = line.openingNotes?.takeIf { it.isNotBlank() }
+                                ?: "Opening Paid / Previous Advance (${line.openingReference ?: "Excel"})",
+                            createdAt = openingMillis + idx + 1L
+                        )
+                    )
+                }
             }
 
             db.auditAndExportDao().insertAudit(

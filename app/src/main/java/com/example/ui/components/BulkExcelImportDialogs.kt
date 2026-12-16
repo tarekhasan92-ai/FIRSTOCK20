@@ -577,9 +577,9 @@ fun RetailerExcelImportDialog(
                         )
                         Text(
                             text = if (lang == AppLang.BN)
-                                "কলাম: retailer_name, phone, address, salesman, opening_balance, opening_date, credit_limit, discount_percent, payment_due_days।\nওপেনিং ব্যালান্স থাকলে স্বয়ংক্রিয়ভাবে রিটেইলারের লেজার ও বাকিতে যোগ হবে এবং পূর্বের বকেয়া ট্র্যাক হবে।"
+                                "কলাম: retailer_name, phone, address, salesman, opening_balance, opening_paid, opening_date, opening_reference, opening_notes, credit_limit, discount_percent, payment_due_days।\nওপেনিং ব্যালান্স ও পূর্বের পরিশোধ (opening_paid) থাকলে স্বয়ংক্রিয়ভাবে রিটেইলারের লেজার, জমা ও আগের লেনদেন হিসাব যুক্ত হবে।"
                             else
-                                "Columns: retailer_name, phone, address, salesman, opening_balance, opening_date, credit_limit, discount_percent, payment_due_days.\nOpening balance automatically posts to each retailer's ledger, SR due breakdown, and overdue aging.",
+                                "Columns: retailer_name, phone, address, salesman, opening_balance, opening_paid, opening_date, opening_reference, opening_notes, credit_limit, discount_percent, payment_due_days.\nOpening balance & previous payments automatically post to each retailer's ledger and previous transactions.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
