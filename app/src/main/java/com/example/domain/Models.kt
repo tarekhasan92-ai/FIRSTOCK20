@@ -123,7 +123,9 @@ data class DashboardInsights(
     val returnedQty: Int,
     val damagedQty: Int,
     val retailerCount: Int,
-    val activeSalesmen: Int
+    val activeSalesmen: Int,
+    val openingDueTotal: Double = 0.0,
+    val customerAdvanceTotal: Double = 0.0
 )
 
 data class SalesmanProductHolding(
@@ -290,7 +292,8 @@ data class RetailerBalanceRow(
     val defaultDiscountPercent: Double = 0.0,
     val paymentDueDays: Int = 30,
     val assignedSalesmen: List<RetailerSalesmanBreakdown> = emptyList(),
-    val pendingApprovalsCount: Int = 0
+    val pendingApprovalsCount: Int = 0,
+    val advanceCredit: Double = 0.0
 )
 
 data class RetailerLedgerEntry(
@@ -306,7 +309,8 @@ data class RetailerLedgerEntry(
     val saleId: String? = null,
     val productName: String? = null,
     val imei: String? = null,
-    val resolution: String? = null
+    val resolution: String? = null,
+    val isOpeningBalance: Boolean = false
 )
 
 data class RetailerClosingBalanceRow(
@@ -380,7 +384,8 @@ data class SaleHistoryRow(
     val due: Double,
     val returnedAmount: Double,
     val itemCount: Int,
-    val imeis: List<String>
+    val imeis: List<String>,
+    val isOpeningBalance: Boolean = false
 )
 
 data class SupplierBalanceRow(

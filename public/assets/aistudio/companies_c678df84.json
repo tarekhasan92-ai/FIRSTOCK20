@@ -1,0 +1,11 @@
+[
+ {
+  "id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "itel",
+  "address": "konabari, gazipur",
+  "address_line_2": null,
+  "currency": "BDT",
+  "source_system": "Troyee Enterprise Version - 2.4",
+  "note": "Address2 in source reports is a placeholder and was converted to null."
+ }
+]

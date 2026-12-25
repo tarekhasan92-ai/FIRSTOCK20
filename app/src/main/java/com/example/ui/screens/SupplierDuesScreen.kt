@@ -117,6 +117,7 @@ fun SupplierDuesScreen(
     onManageRecord: (table: String, id: String, action: String, values: RecordUpdateValues?, reason: String) -> Unit,
     onNavigateToProducts: () -> Unit = {},
     onNavigateToPurchase: (String) -> Unit = { onNavigateToProducts() },
+    onNavigateToArchive: () -> Unit = {},
     onShowToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -189,6 +190,46 @@ fun SupplierDuesScreen(
                     highlightColor = if (totalDue > 0.01) MaterialTheme.colorScheme.error else semantic.success,
                     modifier = Modifier.fillMaxWidth()
                 )
+            }
+        }
+
+        item(key = "troyee_supplier_note") {
+            val bn = lang == com.example.i18n.AppLang.BN
+            Card(
+                modifier = Modifier.widthIn(max = 880.dp).fillMaxWidth(),
+                shape = FirozaCardShape,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f)),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = if (bn) "ট্রয়ী ক্লোজিং স্টক ভ্যালুয়েশন সাপ্লায়ার বাকিতে যোগ হয়নি" else "Troyee closing stock valuation is excluded from payables",
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = if (bn) {
+                                "আগের ৭ জন সাপ্লায়ার, ক্রয় ইনভয়েস ও মোট Sundry Creditors (৳৬৬,৬১,২৪৫.১০ Cr) দেখতে আর্কাইভ খুলুন।"
+                            } else {
+                                "Open Archive to view the 7 migrated suppliers, purchase invoices, and Trial Balance Sundry Creditors (৳6,661,245.10 Cr)."
+                            },
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                    OutlinedButton(
+                        onClick = onNavigateToArchive,
+                        shape = FirozaButtonShape,
+                        modifier = Modifier.heightIn(min = 48.dp).testTag("supplier_open_archive_btn")
+                    ) {
+                        Text(if (bn) "আর্কাইভ" else "Archive", maxLines = 1)
+                    }
+                }
             }
         }
 

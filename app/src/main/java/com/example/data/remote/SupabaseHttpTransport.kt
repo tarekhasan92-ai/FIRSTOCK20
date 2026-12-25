@@ -95,8 +95,11 @@ class SupabaseHttpTransport(
         val combined = JSONArray()
         var offset = 0
         val pageSize = 1000
+        val orderCol = SupabaseSchema.TABLE_SPECS_BY_NAME[tableName]?.primaryKey
+            ?: if (tableName == SupabaseSchema.TABLE_DELETED_RECORDS || tableName == SupabaseSchema.TABLE_SETTINGS) "id" else null
         while (true) {
-            val url = "${config.url}/rest/v1/$tableName?select=*&limit=$pageSize&offset=$offset"
+            val orderParam = if (orderCol != null) "&order=${URLEncoder.encode(orderCol, "UTF-8")}.asc" else ""
+            val url = "${config.url}/rest/v1/$tableName?select=*$orderParam&limit=$pageSize&offset=$offset"
             val req = Request.Builder()
                 .url(url)
                 .withSupabaseAuth()

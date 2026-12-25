@@ -34,6 +34,12 @@ object SupabaseSchema {
     const val TABLE_SETTINGS = "business_settings"
     const val TABLE_DELETED_RECORDS = "deleted_records"
 
+    // Markers used by the reconciled Troyee Enterprise 2.4 migration (003_itel_firoza_app_import.sql)
+    const val TROYEE_OPENING_SALE_PREFIX = "tr-open-dr-"
+    const val TROYEE_OPENING_CREDIT_PREFIX = "tr-open-cr-"
+    const val TROYEE_CLOSING_STOCK_BATCH = "TROYEE_CLOSING_2026_12"
+    const val TROYEE_FALLBACK_OWNER_ID = "itel-owner-0001"
+
     val TABLE_SPECS_BY_NAME: Map<String, SyncTableSpec> = BUSINESS_TABLES.associateBy { it.name }
 
     val ALL_REMOTE_TABLES: List<String> =

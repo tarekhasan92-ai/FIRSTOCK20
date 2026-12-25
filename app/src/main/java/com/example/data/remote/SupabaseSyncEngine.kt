@@ -271,8 +271,14 @@ class SupabaseSyncEngine(
         }
         _syncing.value = true
         return try {
-            pushLocked(activeTransport, forceAll = forceFullPush)
-            val changed = pullLocked(activeTransport)
+            val localEmpty = db.productDao().getAll().isEmpty() && db.retailerDao().getAll().isEmpty()
+            val changed = if (localEmpty && !forceFullPush) {
+                val pulled = pullLocked(activeTransport, applySettingsUnconditionally = true)
+                pulled
+            } else {
+                pushLocked(activeTransport, forceAll = forceFullPush)
+                pullLocked(activeTransport)
+            }
             val now = System.currentTimeMillis()
             _remoteTablesReady.value = true
             _liveError.value = null

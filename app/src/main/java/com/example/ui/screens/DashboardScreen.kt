@@ -157,6 +157,7 @@ fun DashboardScreen(
     onNavigateToSupplierDues: () -> Unit,
     onNavigateToExpenses: () -> Unit = {},
     onNavigateToUserAccess: () -> Unit = {},
+    onNavigateToArchive: () -> Unit = {},
     onOpenImeiTracker: () -> Unit = {},
     onSyncCloudNow: () -> Unit = {},
     onVerifyCloudTables: () -> Unit = {},
@@ -351,6 +352,17 @@ fun DashboardScreen(
                         )
                     )
                 }
+                add(
+                    QuickActionTileSpec(
+                        title = if (bn) "ট্রয়ী আর্কাইভ" else "Troyee Archive",
+                        subtitle = if (bn) "সব পুরোনো হিসাব ও রিপোর্ট" else "All migrated records",
+                        icon = Icons.Default.Assessment,
+                        accentColor = secondaryColor,
+                        containerColor = secondaryBg,
+                        testTag = "dash_action_troyee_archive",
+                        onClick = onNavigateToArchive
+                    )
+                )
             } else {
                 if (user.permissions.sales) {
                     add(
@@ -573,6 +585,19 @@ fun DashboardScreen(
                         KpiTileSpec(
                             label = str(StrKey.retailerDue),
                             value = Formatters.money(insights.retailerDue),
+                            subtext = if (insights.openingDueTotal > 0.005 || insights.customerAdvanceTotal > 0.005) {
+                                buildString {
+                                    if (insights.openingDueTotal > 0.005) {
+                                        append(if (bn) "ওপেনিং: " else "Opening: ")
+                                        append(Formatters.money(insights.openingDueTotal))
+                                    }
+                                    if (insights.customerAdvanceTotal > 0.005) {
+                                        if (isNotEmpty()) append(" • ")
+                                        append(if (bn) "অগ্রিম: -" else "Cr: -")
+                                        append(Formatters.money(insights.customerAdvanceTotal))
+                                    }
+                                }
+                            } else null,
                             highlightColor = if (insights.retailerDue > 0.01) errorColor else null,
                             onClick = { onNavigateToRetailers(null, true, RetailerNavSection.DUE_LIST) }
                         )

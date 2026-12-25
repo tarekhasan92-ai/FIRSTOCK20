@@ -1,0 +1,242 @@
+{
+ "table_counts": {
+  "companies": 1,
+  "account_groups": 9,
+  "ledgers": 215,
+  "customers": 186,
+  "suppliers": 7,
+  "products": 64,
+  "stock_summary": 64,
+  "vouchers": 4137,
+  "voucher_lines": 8274,
+  "sales_invoices": 1338,
+  "sales_invoice_items": 5809,
+  "purchase_invoices": 58,
+  "purchase_invoice_items": 168,
+  "receivable_entries": 5525,
+  "cash_book_entries": 2526,
+  "account_group_summary": 387,
+  "trial_balance": 22,
+  "financial_report_lines": 55
+ },
+ "reconciliation": [
+  {
+   "check": "Day book total debit = total credit",
+   "expected": 378301610.75,
+   "actual": 378301610.75,
+   "difference": 0.0,
+   "status": "ok",
+   "note": "4137 of 4137 vouchers balanced"
+  },
+  {
+   "check": "Sales register total = day book Sales Invoice total",
+   "expected": 71765737.2,
+   "actual": 71765737.2,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Purchase register total = day book Purchase Invoice total",
+   "expected": 62446493.55,
+   "actual": 62446493.55,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Sales return day book total = Sales A/c transaction debit (trial balance)",
+   "expected": 1422843.0,
+   "actual": 1422843.0,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Cash book debit = Cash in Hand transaction debit (trial balance)",
+   "expected": 116816685.0,
+   "actual": 116816685.0,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Cash book credit = Cash in Hand transaction credit (trial balance)",
+   "expected": 116538570.0,
+   "actual": 116538570.0,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Cash closing (debit-credit) = balance sheet Cash in Hand",
+   "expected": 278115.0,
+   "actual": 278115.0,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Receivables debit total = Sundry Debtors transaction debit (group summary)",
+   "expected": 98237962.76,
+   "actual": 98237962.76,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Receivables credit total = Sundry Debtors transaction credit (group summary)",
+   "expected": 94992769.0,
+   "actual": 94992769.0,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Customer closing debit total (group summary)",
+   "expected": 3246034.56,
+   "actual": 3246034.56,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Customer closing credit total (group summary)",
+   "expected": 840.8,
+   "actual": 840.8,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Customer closing net = Sundry Debtors closing debit (trial balance)",
+   "expected": 3245193.76,
+   "actual": 3245193.76,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Stock closing value (stock summary) vs balance sheet Closing Stock",
+   "expected": 12233256.1,
+   "actual": 12233256.33,
+   "difference": 0.23,
+   "status": "difference",
+   "note": "Source reports differ by 0.23"
+  },
+  {
+   "check": "Trial balance closing debit total = closing credit total (gross ledger lines)",
+   "expected": 96461389.69,
+   "actual": 96461389.69,
+   "difference": 0.0,
+   "status": "ok",
+   "note": "Troyee grand total 96,426,039.69 nets 35,350 of credit balances inside Current Assets against its debit total"
+  },
+  {
+   "check": "Trial balance transaction debit = transaction credit",
+   "expected": 378301610.75,
+   "actual": 378301610.75,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Balance sheet assets = liabilities",
+   "expected": 28228037.86,
+   "actual": 28228037.86,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Balance sheet liabilities lines sum to total",
+   "expected": 28228037.86,
+   "actual": 28228037.86,
+   "difference": 0.0,
+   "status": "ok",
+   "note": "Includes 3 amounts cross-referenced from trial balance"
+  },
+  {
+   "check": "Profit & loss debit lines = total",
+   "expected": 3886282.38,
+   "actual": 3886282.38,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Trading account debit lines = total",
+   "expected": 82576150.3,
+   "actual": 82576150.3,
+   "difference": 0.0,
+   "status": "ok",
+   "note": ""
+  },
+  {
+   "check": "Invoice item line_total = qty*rate - other_less + vat",
+   "expected": 0,
+   "actual": 0,
+   "difference": 0,
+   "status": "ok",
+   "note": "Count of mismatching items"
+  },
+  {
+   "check": "Sales/purchase invoices linked to day book voucher",
+   "expected": 1396,
+   "actual": 1396,
+   "difference": 0,
+   "status": "ok",
+   "note": ""
+  }
+ ],
+ "data_quality_issues": [
+  {
+   "severity": "important",
+   "issue": "Do not post every table as new transactions. vouchers+voucher_lines already contain the 2026 journal/payment/receipt/sales/purchase/sales-return accounting entries. sales/purchase invoice items are the item detail of the same SI/PI vouchers; cash_book_entries are the Cash subset; receivable_entries are the customer-wise history (from 2025-08-19); account_group_summary, trial_balance and financial_report_lines are report/summary tables."
+  },
+  {
+   "severity": "important",
+   "issue": "Reports were printed on 2026-12-24 but several are headed to/as on 2026-12-31. Latest transaction date found is 2026-12-23; sales/purchase registers are headed to 2026-12-24."
+  },
+  {
+   "severity": "important",
+   "issue": "No IMEI/serial numbers are present in any supplied file. Smartphone closing stock is quantity/value only, so IMEI units cannot be created from this data."
+  },
+  {
+   "severity": "warning",
+   "issue": "sal_register.xls is actually the Purchase Register and sal_register_with_vat.xls is the Sales Register. VAT amount is blank/0 in the sales register."
+  },
+  {
+   "severity": "warning",
+   "issue": "Individual supplier closing balances were not supplied; only the Sundry Creditors aggregate (6,661,245.10 Cr) is available. Supplier closing fields are null, not invented."
+  },
+  {
+   "severity": "warning",
+   "issue": "All 186 customers have no phone/mobile/email/contact in the source and address is \"-\" (converted to null)."
+  },
+  {
+   "severity": "warning",
+   "issue": "Balance sheet export left Capital Of Uazzal, Brac Bank and City Bank amounts blank; they were filled from the trial balance and marked amount_source=trial_balance_cross_reference."
+  },
+  {
+   "severity": "warning",
+   "issue": "Receivables receipt_date contains the sentinel value 4292552277 for 2,546 entries; converted to null with receipt_date_was_sentinel=true."
+  },
+  {
+   "severity": "warning",
+   "issue": "Stock summary opening qty/value is 0 for the 2025-07-01 period, while the 2026 trial balance carries Opening Stock 17,303,834.38 Dr. Keep the periods separate when importing."
+  },
+  {
+   "severity": "info",
+   "issue": "Names and spellings are preserved exactly as in Troyee (e.g. Capital Of Uazzal, Ibarhim Dsr, salay, Hayper100/Hypar100, U26 Ulttra 8\\\\128)."
+  },
+  {
+   "severity": "info",
+   "issue": "Sales register includes party \"Cash\" (cash sale) and supplier \"E Samprity BD LTD\" as a sales party; both are kept as party_name with the matching id where available."
+  },
+  {
+   "severity": "info",
+   "issue": "Product opening_rate is blank in the item master, so it is null in products."
+  }
+ ]
+}

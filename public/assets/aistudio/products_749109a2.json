@@ -1,0 +1,1282 @@
+[
+ {
+  "id": "b72529ed-98ce-5913-baf3-a5dc11f2fa0f",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2032",
+  "description": "2032",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 3,
+  "closing_rate": 921.07,
+  "closing_value": 2763.21,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "6016dd5a-463c-5f82-b1fc-659799a3c2a8",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2161c",
+  "description": "2161c",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 1,
+  "closing_rate": 974.39,
+  "closing_value": 974.39,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "31b3a890-1141-52a6-a093-e6fe3300cb09",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2165",
+  "description": "2165",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 112,
+  "closing_rate": 922.984821,
+  "closing_value": 103374.3,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "57e47877-56fb-5d4b-a85a-e7ce651bede0",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2166",
+  "description": "2166",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 410,
+  "closing_rate": 1081.38178,
+  "closing_value": 443366.53,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "90a815b8-f365-5db4-880c-7fb64a4f5cd8",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2171",
+  "description": "2171",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 116,
+  "closing_rate": 982.455431,
+  "closing_value": 113964.83,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "eaa13b59-c597-5a92-a6c9-9024e41fb3b7",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2181",
+  "description": "2181",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 539,
+  "closing_rate": 1024.650853,
+  "closing_value": 552286.81,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "8bbd1c98-334a-5ce0-9603-56b69367097e",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "2210",
+  "description": "2210",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 1052,
+  "closing_rate": 1108.58,
+  "closing_value": 1166226.16,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "04a7f3b0-7ad6-5c5f-a2c9-edb9d6a76644",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "5031",
+  "description": "5031",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 4,
+  "closing_rate": 1194.5,
+  "closing_value": 4778.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "7f2b6faf-476b-5f4a-b44b-4a9311160a8a",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "5032",
+  "description": "5032",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 285,
+  "closing_rate": 1178.924316,
+  "closing_value": 335993.43,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "7bd487fa-0afa-53d0-aade-cb6898b5c6d7",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "5200",
+  "description": "5200",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 405,
+  "closing_rate": 1253.098889,
+  "closing_value": 507505.05,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "9437f3cb-8b32-5c20-b048-dec7afb18c9c",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "5262",
+  "description": "5262",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "de76bb87-d11e-5392-8843-f55d5cfa183a",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "5361",
+  "description": "5361",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "3a54dfc9-3fc2-5c1a-ab4d-e7bf8b52751b",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "5617",
+  "description": "5617",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 335,
+  "closing_rate": 1378.015104,
+  "closing_value": 461635.06,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "b009c30a-a357-5180-9a66-0fb26184fab0",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "6133",
+  "description": "6133",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 29,
+  "closing_rate": 1774.43,
+  "closing_value": 51458.47,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "4b843ccc-6fe5-595c-90e6-ae85ee6dde50",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "It Flip 1",
+  "description": "It Flip 1",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 5,
+  "closing_rate": 2405.138,
+  "closing_value": 12025.69,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "299253a6-07b8-58e2-b3ea-2e2bb2d62b37",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "It S24",
+  "description": "It S24",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "cddf4a6a-f057-51c2-ae78-8791b166a66b",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Live Demo Samsung M06(4+64)",
+  "description": "Live Demo Samsung M06(4+64)",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "5e036a24-e005-5277-bf3f-e4b994c4c072",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "M06 5G (4-64)",
+  "description": "M06 5G (4-64)",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 83,
+  "closing_rate": 21177.108434,
+  "closing_value": 1757700.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "ea09851a-859e-5e74-9e4e-47c2860db36f",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "M06 5G (6-128)",
+  "description": "M06 5G (6-128)",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 20,
+  "closing_rate": 33314.2875,
+  "closing_value": 666285.75,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "2ea2b0b3-0eb3-5713-9fd2-d21bba78c412",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Magic 3",
+  "description": "Magic 3",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "5765e5a1-15ab-52fd-aedd-702f7d01e6ea",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Magic 4",
+  "description": "Magic 4",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 170,
+  "closing_rate": 1868.34,
+  "closing_value": 317617.8,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "6219f242-4afd-5047-b4fd-c9016474382d",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Magic 4 Lite",
+  "description": "Magic 4 Lite",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 247,
+  "closing_rate": 1417.357368,
+  "closing_value": 350087.27,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "27f31975-4382-56c5-b2af-97103b5c0ca7",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Magic 4 Pro",
+  "description": "Magic 4 Pro",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 102,
+  "closing_rate": 2138.586667,
+  "closing_value": 218135.84,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "1a6014b2-5b7f-57f9-a364-dc7240223c01",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Neo R60+",
+  "description": "Neo R60+",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 71,
+  "closing_rate": 2286.32,
+  "closing_value": 162328.72,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "fbfa96ed-c9df-5450-a06c-8f938236eac7",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "P112",
+  "description": "P112",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 222,
+  "closing_rate": 1194.203153,
+  "closing_value": 265113.1,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "6d8cf68e-233b-503b-b252-22ed609719ff",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "P451 (2500 Mah)",
+  "description": "P451 (2500 Mah)",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 299,
+  "closing_rate": 1419.54,
+  "closing_value": 424442.46,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "4248ceef-6f40-5076-8d20-bf6bfbbb55c2",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "P500",
+  "description": "P500",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "62a0cf51-41ed-527d-a7d4-cafce59c7b65",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "P70",
+  "description": "P70",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "7af890e9-b30e-5fab-87ad-969a70f9987b",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Power 110",
+  "description": "Power 110",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 2,
+  "closing_rate": 1145.535,
+  "closing_value": 2291.07,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "39fa0866-501b-5c48-b934-dc9c910cc2a3",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Power 450",
+  "description": "Power 450",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 1,
+  "closing_rate": 1356.14,
+  "closing_value": 1356.14,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "61934122-2689-5f66-bd53-534dcc7d3d53",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Power 700",
+  "description": "Power 700",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 132,
+  "closing_rate": 1523.270606,
+  "closing_value": 201071.72,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "2f5260b3-87da-575d-86a7-4b30c512aff6",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "S25 uattra (128)",
+  "description": "S25 uattra (128)",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "a8293a25-fe8e-5094-8501-8ac564d2ad55",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "S25 Ultra(256)",
+  "description": "S25 Ultra(256)",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "2b2dfcbe-91b8-5bc8-8158-d819bdebffa3",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Super Guru 600",
+  "description": "Super Guru 600",
+  "product_group": "mobile Set",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "bfd834f6-f75d-5ff0-bca0-c594650a2e24",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A 100C (3+64)",
+  "description": "A 100C (3+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 12,
+  "closing_rate": 10432.928333,
+  "closing_value": 125195.14,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "6ea7aee2-e074-57f8-b37e-34e3fb91cd02",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A100c",
+  "description": "A100c",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 16,
+  "closing_rate": 10120.36875,
+  "closing_value": 161925.9,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "ec8fd7a9-3eb8-5e14-8a7f-9cb8e8629669",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A100C (3+128)",
+  "description": "A100C (3+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "60dbdfc3-f947-55a7-91ba-41f0dbc9c511",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A100C(4+64)",
+  "description": "A100C(4+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 73,
+  "closing_rate": 11644.38274,
+  "closing_value": 850039.94,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "d40c5dad-822a-56b0-92d4-dc61fb4df76f",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A200+ (4+128)",
+  "description": "A200+ (4+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "eb7070e0-961c-59e1-86aa-61db17a8aa4b",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A200+ (4+64)",
+  "description": "A200+ (4+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 66,
+  "closing_rate": 14251.251515,
+  "closing_value": 940582.6,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "ea464a1b-a039-5fd0-b6ee-1683e83d90b2",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A300 (4+64)",
+  "description": "A300 (4+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 10,
+  "closing_rate": 14335.75,
+  "closing_value": 143357.5,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "6bd2d7e1-af72-5a20-8e7b-0dfef556c24d",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A300+ (6+128)",
+  "description": "A300+ (6+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 50,
+  "closing_rate": 18009.3,
+  "closing_value": 900465.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "153548d2-0ffa-50a8-be53-c689af7e0336",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A50 (2+64)",
+  "description": "A50 (2+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "cc374699-1aca-5dcb-8978-03e8cafa2369",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A50 (3+64)",
+  "description": "A50 (3+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "16e4f632-0821-5e63-9d24-f1cf522d6dfa",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A50c (2+32)",
+  "description": "A50c (2+32)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "de144939-4dfc-52a7-836d-8b176937b7be",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A50c (2+64)",
+  "description": "A50c (2+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": -0.01,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "7283fe3c-39df-582f-8eb0-a79009bac2e5",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A70 (4+128)",
+  "description": "A70 (4+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "fee6c046-623f-5890-a92f-9ea0cdabb5f7",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A80",
+  "description": "A80",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "22b80112-36ce-5ed7-b9e0-8018b42a3096",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A90 (4+128)",
+  "description": "A90 (4+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "54c112f3-9fe4-550f-9f99-a2b93df733f8",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "A90 (4+64)",
+  "description": "A90 (4+64)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 1,
+  "closing_rate": 7870.44,
+  "closing_value": 7870.44,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "88f768dc-08bc-5e1f-a46d-22373e73bb12",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "City 100",
+  "description": "City 100",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "19c6a485-e93f-5dc4-bba9-25c545f0538f",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "City 100 Box",
+  "description": "City 100 Box",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 1,
+  "closing_rate": 10386.79,
+  "closing_value": 10386.79,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "df98c13a-de68-5866-be44-b7fadb14ffb8",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "City 200 (6+128)",
+  "description": "City 200 (6+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 1,
+  "closing_rate": 15109.59,
+  "closing_value": 15109.59,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "7c7d348e-81b1-5611-b0d0-9b816fcfdf97",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "It S23 (8+128)",
+  "description": "It S23 (8+128)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "728ef6d4-eed2-55a3-84d2-4750e49e8bde",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "It S23 (8+256)",
+  "description": "It S23 (8+256)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "29394204-c598-5d47-a6c8-20d7a3ad3a90",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "It S25",
+  "description": "It S25",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "7d11f4a0-330e-5289-bdd1-713b67cf0b2d",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "P451 L (1800 Mah)",
+  "description": "P451 L (1800 Mah)",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 42,
+  "closing_rate": 1273.176905,
+  "closing_value": 53473.43,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "32a942cb-61f1-571d-a929-2bb3cefde9b8",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "U26 Ultra 8/256",
+  "description": "U26 Ultra 8/256",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "03304dc6-ad94-5541-98d8-737cb3c53c1f",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "U26 Ulttra 8\\128",
+  "description": "U26 Ulttra 8\\128",
+  "product_group": "Smartphone",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "b837edcc-77d4-58de-b127-9b67454a62f3",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Hayper100 (6+128)",
+  "description": "Hayper100 (6+128)",
+  "product_group": "Villaon",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "80cc6899-c711-5ecc-a670-e4f4da529cdf",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Hypar100 (4+64)",
+  "description": "Hypar100 (4+64)",
+  "product_group": "Villaon",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "c51462e0-c300-593f-a3f4-d7931e1b422e",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "V110",
+  "description": "V110",
+  "product_group": "Villaon",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 890,
+  "closing_rate": 752.39,
+  "closing_value": 669627.1,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "f96d1f52-edc3-5740-ac4c-18538d0f00e9",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "V112",
+  "description": "V112",
+  "product_group": "Villaon",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 297,
+  "closing_rate": 782.63,
+  "closing_value": 232441.11,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ },
+ {
+  "id": "9fa41d6c-c718-5a00-8d20-5fc1d4a76ea3",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "V40S",
+  "description": "V40S",
+  "product_group": "Villaon",
+  "unit": "pcs",
+  "opening_qty": 0,
+  "opening_rate": null,
+  "opening_value": 0.0,
+  "minimum_level": 0,
+  "reorder_level": 0,
+  "closing_qty": 0,
+  "closing_rate": 0.0,
+  "closing_value": 0.0,
+  "source_files": [
+   "inv_item_master.xls",
+   "inv_stock_summary_details.xls"
+  ]
+ }
+]

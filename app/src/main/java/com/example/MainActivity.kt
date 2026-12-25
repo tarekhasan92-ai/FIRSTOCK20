@@ -53,6 +53,7 @@ import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Dashboard
 import androidx.compose.material.icons.filled.Group
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LocalShipping
@@ -68,6 +69,7 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Dashboard
 import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material.icons.outlined.LocalShipping
 import androidx.compose.material.icons.outlined.ManageAccounts
@@ -145,6 +147,7 @@ import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SettlementScreen
 import com.example.ui.screens.StockIssueScreen
 import com.example.ui.screens.SupplierDuesScreen
+import com.example.ui.screens.TroyeeArchiveScreen
 import com.example.ui.screens.UserAccessScreen
 import com.example.ui.components.userRoleDisplayLabel
 import com.example.ui.theme.FirozaTheme
@@ -170,6 +173,7 @@ enum class AppRoute(
     SETTLEMENT(StrKey.settlement, Icons.Filled.AccountBalanceWallet, Icons.Outlined.AccountBalanceWallet),
     SUPPLIER_DUES(StrKey.supplierDues, Icons.Filled.ReceiptLong, Icons.Outlined.ReceiptLong, adminOnly = true),
     EXPENSES(StrKey.expenses, Icons.Filled.Receipt, Icons.Outlined.Receipt),
+    ARCHIVE(StrKey.troyeeArchive, Icons.Filled.History, Icons.Outlined.History, adminOnly = true),
     USER_ACCESS(StrKey.userAccess, Icons.Filled.ManageAccounts, Icons.Outlined.ManageAccounts, adminOnly = true, superOrOwnerOnly = true),
     SETTINGS(StrKey.settings, Icons.Filled.Settings, Icons.Outlined.Settings)
 }
@@ -628,6 +632,9 @@ private fun FirozaMainShell(
                                     onNavigateToUserAccess = {
                                         navigateTo(AppRoute.USER_ACCESS)
                                     },
+                                    onNavigateToArchive = {
+                                        navigateTo(AppRoute.ARCHIVE)
+                                    },
                                     onOpenImeiTracker = { showImeiTracker = true },
                                     onSyncCloudNow = { viewModel.syncCloudNow(doneMsg) },
                                     onVerifyCloudTables = {
@@ -892,6 +899,7 @@ private fun FirozaMainShell(
                                     onNavigateToPurchase = { supName ->
                                         navigateTo(AppRoute.PRODUCTS, supplierName = supName)
                                     },
+                                    onNavigateToArchive = { navigateTo(AppRoute.ARCHIVE) },
                                     onShowToast = { viewModel.showMessage(it) }
                                 )
                             }
@@ -909,6 +917,11 @@ private fun FirozaMainShell(
                                         viewModel.manageBusinessRecord(table, id, act, vals, reason, doneMsg)
                                     },
                                     onShowToast = { viewModel.showMessage(it) }
+                                )
+                            }
+                            AppRoute.ARCHIVE -> {
+                                TroyeeArchiveScreen(
+                                    onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
                                 )
                             }
                             AppRoute.USER_ACCESS -> {
@@ -1267,6 +1280,7 @@ private fun bottomNavLabel(route: AppRoute, lang: AppLang): String {
         AppRoute.SETTLEMENT -> if (bn) "জমা-ফেরত" else "Settle"
         AppRoute.SUPPLIER_DUES -> if (bn) "সাপ্লায়ার" else "Suppliers"
         AppRoute.EXPENSES -> if (bn) "খরচ" else "Expenses"
+        AppRoute.ARCHIVE -> if (bn) "আর্কাইভ" else "Archive"
         AppRoute.USER_ACCESS -> if (bn) "অ্যাক্সেস" else "Access"
         AppRoute.SETTINGS -> if (bn) "সেটিংস" else "Settings"
     }

@@ -1255,11 +1255,19 @@ private fun SaleHistoryItemCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Text(
-                    text = "${str(StrKey.items)}: ${row.itemCount} | ${str(StrKey.paid)}: ${Formatters.money(row.paid)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                if (row.isOpeningBalance) {
+                    StatusPill(
+                        text = if (LocalAppLang.current == AppLang.BN) "ওপেনিং ব্যালেন্স (পূর্বের বাকি)" else "Opening Balance (Prev Due)",
+                        containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    )
+                } else {
+                    Text(
+                        text = "${str(StrKey.items)}: ${row.itemCount} | ${str(StrKey.paid)}: ${Formatters.money(row.paid)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 if (row.returnedAmount > 0.005) {
                     StatusPill(
                         text = "${str(StrKey.returnAmountLabel)}: ${Formatters.money(row.returnedAmount)}",
@@ -1322,7 +1330,7 @@ private fun SaleHistoryItemCard(
                             Spacer(Modifier.width(6.dp))
                             Text(str(StrKey.sharePdf), maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
-                        if (canReturn) {
+                        if (canReturn && !row.isOpeningBalance) {
                             OutlinedButton(
                                 onClick = onReturn,
                                 shape = FirozaButtonShape,

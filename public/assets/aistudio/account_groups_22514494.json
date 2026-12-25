@@ -1,0 +1,56 @@
+[
+ {
+  "id": "617647e6-cd94-5e2c-86a3-f8c0b3089198",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Paid up Capital",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "9a683d00-5ceb-501e-b187-29d64fde5e04",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Loan Accounts",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "c978ab5b-ef9a-599c-936f-9cb3d34a220e",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Current Liabilities",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "71e9b326-55fa-5dbf-b362-85deb126c396",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Current Assets",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "a937e796-5dd8-591c-8ad0-aecda182a0f9",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Indirect Expenses",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "417dbffe-304e-54bc-bcaf-21ea4e2de844",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Indirect Income",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "9529d432-2b62-5483-93fb-0ffccdd6e20a",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Profit & Loss Accounts",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "e0912fa2-3396-5f17-bdfc-772f333f58d6",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Purchase Accounts",
+  "source_file": "acc_trial_balance.xls"
+ },
+ {
+  "id": "23065ce2-7d20-5ba1-b386-0ac01a11af5f",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "name": "Sales Accounts",
+  "source_file": "acc_trial_balance.xls"
+ }
+]

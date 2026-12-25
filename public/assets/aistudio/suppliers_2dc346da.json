@@ -1,0 +1,121 @@
+[
+ {
+  "id": "30908151-5a35-5e25-b3f6-3b03d4b068ec",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 1,
+  "name": "E Samprity BD LTD",
+  "account_group": "Sundry Creditors",
+  "address": null,
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ },
+ {
+  "id": "add27d31-35b5-5501-b3f4-6a6cbabc98ec",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 2,
+  "name": "Electra Holdings",
+  "account_group": "Sundry Creditors",
+  "address": null,
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ },
+ {
+  "id": "e1349040-2965-5ebb-9257-da7654e66777",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 3,
+  "name": "Grameen Distribution Ltd",
+  "account_group": "Sundry Creditors",
+  "address": "51/1, Box Nagar, Zoo Road Mirpur Dhaka",
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ },
+ {
+  "id": "84699642-09a0-5333-a1d0-fed2926ebe65",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 4,
+  "name": "Ismartu Itel",
+  "account_group": "Sundry Creditors",
+  "address": null,
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ },
+ {
+  "id": "63a39f82-7b6c-5250-85f9-12dde25d64c3",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 5,
+  "name": "Moon Star Electronic",
+  "account_group": "Sundry Creditors",
+  "address": null,
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ },
+ {
+  "id": "ac952182-fee3-591b-97d0-6728889ea5f5",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 6,
+  "name": "Nazmul DSR",
+  "account_group": "Sundry Creditors",
+  "address": null,
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ },
+ {
+  "id": "2cb684f0-6fc3-536a-9876-49c87ea9d5ab",
+  "company_id": "81b84856-818a-518a-bc16-b14e44edcdcb",
+  "source_serial": 7,
+  "name": "Samsung",
+  "account_group": "Sundry Creditors",
+  "address": null,
+  "phone": null,
+  "mobile": null,
+  "email": null,
+  "closing_debit": null,
+  "closing_credit": null,
+  "balance_note": "Individual supplier balance was not in the supplied files; only the Sundry Creditors aggregate is available.",
+  "source_files": [
+   "pur_suppliers_list.xls"
+  ]
+ }
+]

@@ -108,6 +108,15 @@ class FirozaRepository(
         private val THIRTY_DAYS_MS = 30L * 24L * 60L * 60L * 1000L
         private val THIRTY_MIN_MS = 30L * 60L * 1000L
 
+        fun isOpeningBalanceSale(id: String): Boolean =
+            id.startsWith(SupabaseSchema.TROYEE_OPENING_SALE_PREFIX)
+
+        fun isClosingStockReceipt(batchReference: String?): Boolean =
+            batchReference == SupabaseSchema.TROYEE_CLOSING_STOCK_BATCH
+
+        fun resolveDisplayUserName(userMap: Map<String, UserEntity>, id: String): String =
+            userMap[id]?.fullName ?: if (id == SupabaseSchema.TROYEE_FALLBACK_OWNER_ID) "itel Opening Import" else id
+
         fun hashPassword(raw: String): String {
             val digest = MessageDigest.getInstance("SHA-256")
                 .digest(("firoza-salt-v1:" + raw).toByteArray(Charsets.UTF_8))
@@ -2264,7 +2273,7 @@ class FirozaRepository(
                     retailerName = ret?.name ?: "-",
                     retailerPhone = ret?.phone,
                     salesmanId = s.salesmanId,
-                    salesmanName = uMap[s.salesmanId]?.fullName ?: "-",
+                    salesmanName = resolveDisplayUserName(uMap, s.salesmanId),
                     subtotal = effectiveSubtotal,
                     discount = s.discount,
                     deliveryCharge = s.deliveryCharge,
@@ -2273,7 +2282,8 @@ class FirozaRepository(
                     due = (s.total - s.paid - returnedAmt).coerceAtLeast(0.0),
                     returnedAmount = returnedAmt,
                     itemCount = sMoves.sumOf { it.qty },
-                    imeis = sMoves.mapNotNull { it.imei }
+                    imeis = sMoves.mapNotNull { it.imei },
+                    isOpeningBalance = isOpeningBalanceSale(s.id)
                 )
             }.sortedByDescending { it.createdAt }
         }.flowOn(Dispatchers.Default).distinctUntilChanged()
@@ -2385,21 +2395,36 @@ class FirozaRepository(
                 receipts.filter { it.unitCost == null }.sumOf { it.quantityRemaining }
             } else null
 
+            val liveSales = scopedSales.filterNot { isOpeningBalanceSale(it.id) }
+            val openingSales = scopedSales.filter { isOpeningBalanceSale(it.id) }
             val todayDhaka = LocalDate.now(Formatters.DHAKA_ZONE)
             val monthPrefix = "%04d-%02d".format(todayDhaka.year, todayDhaka.monthValue)
-            val todaySales = scopedSales.filter {
+            val todaySales = liveSales.filter {
                 Instant.ofEpochMilli(it.createdAt).atZone(Formatters.DHAKA_ZONE).toLocalDate() == todayDhaka
             }.sumOf { it.total }
-            val monthSales = scopedSales.filter {
+            val monthSales = liveSales.filter {
                 val d = Instant.ofEpochMilli(it.createdAt).atZone(Formatters.DHAKA_ZONE).toLocalDate()
                 d.year == todayDhaka.year && d.month == todayDhaka.month
             }.sumOf { it.total }
 
-            val salesTotal = scopedSales.sumOf { it.total }
+            val salesTotal = liveSales.sumOf { it.total }
+            val allSalesTotal = scopedSales.sumOf { it.total }
+            val openingDueTotal = openingSales.sumOf { it.total }
             val salesPaid = scopedSales.sumOf { it.paid }
             val paymentSum = scopedPayments.sumOf { it.amount }
             val depositedSum = scopedDeposits.sumOf { it.amount }
             val creditReturnsSum = scopedReturns.filter { it.resolution != "replaced" }.sumOf { it.refundAmount }
+
+            val salesByRet = scopedSales.groupBy { it.retailerId }
+            val paysByRet = scopedPayments.groupBy { it.retailerId }
+            val retsByRet = scopedReturns.filter { it.resolution != "replaced" }.groupBy { it.retailerId }
+            val customerAdvanceTotal = scopedRetailers.sumOf { r ->
+                val rs = salesByRet[r.id].orEmpty()
+                val rp = paysByRet[r.id].orEmpty()
+                val rr = retsByRet[r.id].orEmpty()
+                val bal = rs.sumOf { it.total } - (rs.sumOf { it.paid } + rp.sumOf { it.amount }) - rr.sumOf { it.refundAmount }
+                if (bal < 0.0) -bal else 0.0
+            }
 
             var heldQty = 0
             var heldValue = 0.0
@@ -2461,11 +2486,11 @@ class FirozaRepository(
                 todaySales = todaySales,
                 monthSales = monthSales,
                 salesTotal = salesTotal,
-                invoiceCount = scopedSales.size,
+                invoiceCount = liveSales.size,
                 collected = salesPaid + paymentSum,
                 cashInHand = salesPaid + paymentSum - depositedSum,
                 deposited = depositedSum,
-                retailerDue = (salesTotal - salesPaid - paymentSum - creditReturnsSum).coerceAtLeast(0.0),
+                retailerDue = (allSalesTotal - salesPaid - paymentSum - creditReturnsSum).coerceAtLeast(0.0),
                 heldQty = heldQty,
                 heldValue = heldValue,
                 heldUnknownCostQty = heldUnknownQty,
@@ -2477,7 +2502,9 @@ class FirozaRepository(
                 returnedQty = returnedQty + scopedReturns.filter { it.resolution == "refund_stock" }.sumOf { it.qty },
                 damagedQty = damagedQty + scopedReturns.filter { it.resolution != "refund_stock" }.sumOf { it.qty },
                 retailerCount = scopedRetailers.size,
-                activeSalesmen = users.count { it.role == "salesman" && it.active }
+                activeSalesmen = users.count { it.role == "salesman" && it.active },
+                openingDueTotal = openingDueTotal,
+                customerAdvanceTotal = customerAdvanceTotal
             )
         }.flowOn(Dispatchers.Default).distinctUntilChanged()
     }
@@ -2870,7 +2897,7 @@ class FirozaRepository(
                     val srRetSum = srRets.sumOf { it.refundAmount }
                     RetailerSalesmanBreakdown(
                         salesmanId = srId,
-                        salesmanName = userMap[srId]?.fullName ?: srId,
+                        salesmanName = resolveDisplayUserName(userMap, srId),
                         brandScope = assign?.brandScope ?: "",
                         creditLimit = assign?.creditLimit?.takeIf { it > 0.0 } ?: r.creditLimit,
                         discountPercent = assign?.discountPercent?.takeIf { it > 0.0 } ?: r.defaultDiscountPercent,
@@ -2884,6 +2911,7 @@ class FirozaRepository(
                 }.sortedWith(compareByDescending<RetailerSalesmanBreakdown> { it.due }.thenBy { it.salesmanName })
 
                 val myAssign = if (!canSeeAll) rAssigns.firstOrNull { it.salesmanId == user.id } else null
+                val rawBalance = total - paid - retTotal
 
                 RetailerBalanceRow(
                     id = r.id,
@@ -2894,13 +2922,14 @@ class FirozaRepository(
                     salesTotal = total,
                     paidTotal = paid,
                     returnsTotal = retTotal,
-                    due = (total - paid - retTotal).coerceAtLeast(0.0),
+                    due = rawBalance.coerceAtLeast(0.0),
                     creditLimit = myAssign?.creditLimit?.takeIf { it > 0.0 } ?: r.creditLimit,
                     blocked = blockMap[r.id]?.blocked == true,
                     defaultDiscountPercent = myAssign?.discountPercent?.takeIf { it > 0.0 } ?: r.defaultDiscountPercent,
                     paymentDueDays = myAssign?.paymentDueDays?.takeIf { it > 0 } ?: r.paymentDueDays,
                     assignedSalesmen = breakdowns,
-                    pendingApprovalsCount = pendingByRet[r.id] ?: 0
+                    pendingApprovalsCount = pendingByRet[r.id] ?: 0,
+                    advanceCredit = (-rawBalance).coerceAtLeast(0.0)
                 )
             }
         }.flowOn(Dispatchers.Default).distinctUntilChanged()
@@ -2931,6 +2960,7 @@ class FirozaRepository(
                     (startMs == null || it.createdAt >= startMs) &&
                     (endMs == null || it.createdAt < endMs)
             }.map {
+                val isOpening = isOpeningBalanceSale(it.id)
                 RetailerLedgerEntry(
                     id = it.id,
                     entryType = "sale",
@@ -2938,10 +2968,11 @@ class FirozaRepository(
                     total = it.total,
                     paid = it.paid,
                     amount = null,
-                    note = null,
+                    note = if (isOpening) "Opening Balance (Troyee Closing Due)" else null,
                     salesmanId = it.salesmanId,
-                    salesmanName = userMap[it.salesmanId]?.fullName,
-                    saleId = it.id
+                    salesmanName = resolveDisplayUserName(userMap, it.salesmanId),
+                    saleId = it.id,
+                    isOpeningBalance = isOpening
                 )
             }
 
@@ -3131,7 +3162,9 @@ class FirozaRepository(
     }
 
     fun observeSupplierBalances(fromDate: String, toDate: String): Flow<List<SupplierBalanceRow>> {
-        return combine(allStockReceiptsFlow, allSupplierPaymentsFlow, allPurchaseReturnsFlow) { receipts, payments, returns ->
+        return combine(allStockReceiptsFlow, allSupplierPaymentsFlow, allPurchaseReturnsFlow) { allReceipts, payments, returns ->
+            // Exclude reconciled closing stock valuation receipts so they aren't double-counted as unpaid supplier debt
+            val receipts = allReceipts.filterNot { isClosingStockReceipt(it.batchReference) }
             val startMs = if (fromDate.isNotBlank()) Formatters.parseLocalDateStartMillis(fromDate) else null
             val endMs = if (toDate.isNotBlank()) Formatters.parseLocalDateEndExclusiveMillis(toDate) else null
 
@@ -3189,7 +3222,8 @@ class FirozaRepository(
             val endMs = if (toDate.isNotBlank()) Formatters.parseLocalDateEndExclusiveMillis(toDate) else null
 
             val recEntries = receipts.filter {
-                it.supplier.trim().lowercase() == key && it.unitCost != null
+                !isClosingStockReceipt(it.batchReference) &&
+                    it.supplier.trim().lowercase() == key && it.unitCost != null
             }.map { r ->
                 val recMs = Formatters.parseLocalDateStartMillis(r.receivedOn) ?: r.createdAt
                 SupplierLedgerEntry(

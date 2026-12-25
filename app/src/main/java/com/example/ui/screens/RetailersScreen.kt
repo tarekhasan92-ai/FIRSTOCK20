@@ -831,12 +831,25 @@ fun RetailersScreen(
                                         }
                                     }
                                     Column(horizontalAlignment = Alignment.End) {
-                                        Text(
-                                            Formatters.money(r.due),
-                                            fontWeight = FontWeight.Bold,
-                                            color = if (r.due > 0.01) MaterialTheme.colorScheme.error else semantic.success
-                                        )
-                                        Text(str(StrKey.due), style = MaterialTheme.typography.labelSmall)
+                                        if (r.advanceCredit > 0.005 && r.due <= 0.005) {
+                                            Text(
+                                                Formatters.money(r.advanceCredit),
+                                                fontWeight = FontWeight.Bold,
+                                                color = semantic.success
+                                            )
+                                            Text(
+                                                if (lang == com.example.i18n.AppLang.BN) "অগ্রিম (Cr)" else "Advance (Cr)",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = semantic.success
+                                            )
+                                        } else {
+                                            Text(
+                                                Formatters.money(r.due),
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (r.due > 0.01) MaterialTheme.colorScheme.error else semantic.success
+                                            )
+                                            Text(str(StrKey.due), style = MaterialTheme.typography.labelSmall)
+                                        }
                                     }
                                     IconButton(
                                         onClick = { expandedId = if (isExpanded) null else r.id },
