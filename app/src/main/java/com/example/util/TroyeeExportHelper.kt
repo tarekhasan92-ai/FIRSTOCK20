@@ -132,4 +132,35 @@ object TroyeeExportHelper {
             numericColumnIndexes = setOf(2, 3)
         )
     }
+
+    fun printLiveVoucher(
+        context: Context,
+        company: TroyeeCompanyInfo?,
+        voucher: com.example.domain.LiveVoucherRecord
+    ) {
+        val headers = listOf("#", "Ledger", "Debit", "Credit", "Note")
+        val rows = voucher.lines.mapIndexed { idx, line ->
+            listOf(
+                (idx + 1).toString(),
+                line.ledgerName,
+                Formatters.money(line.debit),
+                Formatters.money(line.credit),
+                line.note
+            )
+        } + listOf(
+            listOf("", "TOTAL", Formatters.money(voucher.totalDebit), Formatters.money(voucher.totalCredit), "")
+        )
+        val statusTag = if (voucher.voided) " [VOIDED]" else ""
+        val sub = "Type: ${voucher.voucherType.enLabel}  |  Date: ${voucher.voucherDate}" +
+            (if (voucher.narration.isNotBlank()) "  |  ${voucher.narration}" else "")
+        printTableReport(
+            context = context,
+            company = company,
+            title = "Live Voucher #${voucher.voucherNo}$statusTag",
+            subtitle = sub,
+            headers = headers,
+            rows = rows,
+            numericColumnIndexes = setOf(2, 3)
+        )
+    }
 }

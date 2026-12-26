@@ -293,7 +293,8 @@ enum class ArchiveTab(val bnLabel: String, val enLabel: String) {
     TRIAL_BALANCE("ট্রায়াল ব্যালেন্স", "Trial Bal"),
     FINANCIALS("আর্থিক রিপোর্ট", "Reports"),
     LEDGERS("লেজার ও গ্রুপ", "Ledgers"),
-    VALIDATION("ডাটা কোয়ালিটি", "Data Quality")
+    VALIDATION("ডাটা কোয়ালিটি", "Data Quality"),
+    LIVE_ACCOUNTING("লাইভ ভাউচার ও এডজাস্ট", "Live Vouchers")
 }
 
 enum class FinancialStatementType(

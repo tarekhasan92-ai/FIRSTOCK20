@@ -164,6 +164,6 @@ object TroyeeTabExport {
                 numericCols = setOf(3, 4, 5, 6, 7, 8)
             )
         }
-        ArchiveTab.ANALYTICS, ArchiveTab.VALIDATION -> null
+        ArchiveTab.ANALYTICS, ArchiveTab.VALIDATION, ArchiveTab.LIVE_ACCOUNTING -> null
     }
 }

@@ -160,7 +160,8 @@ fun RetailersScreen(
     onReviewTermsChange: (requestId: String, approve: Boolean, reviewNote: String?) -> Unit = { _, _, _ -> },
     onRecordSalesReturn: (saleId: String, productId: String, imei: String?, qty: Int, refundAmount: Double, resolution: String, replacementImei: String?, note: String?) -> Unit = { _, _, _, _, _, _, _, _ -> },
     onAddRetailerWithTermsAndOpening: ((name: String, phone: String?, address: String?, salesmanId: String, creditLimit: Double, discountPercent: Double, paymentDueDays: Int, extraAssignments: List<RetailerAssignmentInput>, openingBalance: Double) -> Unit)? = null,
-    onBulkImportRetailersExcel: (lines: List<BulkRetailerImportLine>, defaultOpeningDate: String?, onDone: () -> Unit) -> Unit = { _, _, onDone -> onDone() }
+    onBulkImportRetailersExcel: (lines: List<BulkRetailerImportLine>, defaultOpeningDate: String?, onDone: () -> Unit) -> Unit = { _, _, onDone -> onDone() },
+    onBulkReassignRetailers: (retailerIds: List<String>, targetSalesmanId: String, reason: String, onDone: () -> Unit) -> Unit = { _, _, _, onDone -> onDone() }
 ) {
     val context = LocalContext.current
     val lang = LocalAppLang.current
@@ -202,6 +203,7 @@ fun RetailersScreen(
     var newDueDays by remember { mutableStateOf("30") }
     var newOpeningBalance by remember { mutableStateOf("") }
     var showExcelImportDialog by remember { mutableStateOf(false) }
+    var showBulkSrDialog by remember { mutableStateOf(false) }
     var newSalesmanId by remember(salesmen, user) {
         mutableStateOf(if (user.isAdmin) (salesmen.firstOrNull()?.id ?: user.id) else user.id)
     }
@@ -764,6 +766,14 @@ fun RetailersScreen(
                             label = { Text(if (lang == AppLang.BN) "ফোন নেই" else "No Contact", maxLines = 1) },
                             modifier = Modifier.testTag("retailer_missing_contact_chip")
                         )
+                        if (user.isAdmin && salesmen.isNotEmpty()) {
+                            FilterChip(
+                                selected = false,
+                                onClick = { showBulkSrDialog = true },
+                                label = { Text(if (lang == AppLang.BN) "বাল্ক SR অ্যাসাইন" else "Bulk SR Assign", maxLines = 1) },
+                                modifier = Modifier.testTag("retailer_bulk_sr_chip")
+                            )
+                        }
                     }
                     if (user.canApproveRetailerTerms && salesmen.isNotEmpty()) {
                         val allSmLabel = str(StrKey.allSalesmen)
@@ -1536,6 +1546,20 @@ fun RetailersScreen(
                 }
             },
             onShowToast = onShowToast
+        )
+    }
+
+    if (showBulkSrDialog) {
+        com.example.ui.components.BulkSrReassignDialog(
+            retailers = retailers,
+            salesmen = salesmen,
+            busy = busy,
+            onDismiss = { showBulkSrDialog = false },
+            onConfirmAssign = { ids, targetSmId, reason ->
+                onBulkReassignRetailers(ids, targetSmId, reason) {
+                    showBulkSrDialog = false
+                }
+            }
         )
     }
 }

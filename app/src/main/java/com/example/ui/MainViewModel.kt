@@ -708,6 +708,33 @@ class MainViewModel(
         }
     }
 
+    fun bulkReassignRetailers(
+        retailerIds: List<String>,
+        targetSalesmanId: String,
+        reason: String,
+        successMsg: String,
+        onDone: () -> Unit = {}
+    ) {
+        val actorId = currentUser.value?.id ?: return
+        runAction(successMsg, onDone) {
+            repo.bulkReassignRetailersToSalesman(actorId, retailerIds, targetSalesmanId, reason)
+        }
+    }
+
+    fun convertProductToImei(
+        productId: String,
+        imeis: List<String>,
+        warrantyMonths: Int,
+        note: String,
+        successMsg: String,
+        onDone: () -> Unit = {}
+    ) {
+        val actorId = currentUser.value?.id ?: return
+        runAction(successMsg, onDone) {
+            repo.convertProductToImeiTracked(actorId, productId, imeis, warrantyMonths, note)
+        }
+    }
+
     fun submitRetailerTermsChange(
         retailerId: String,
         proposedCreditLimit: Double,

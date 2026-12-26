@@ -1934,6 +1934,146 @@ class FirozaRepository(
         syncEngine.scheduleDebouncedPush()
     }
 
+    suspend fun bulkReassignRetailersToSalesman(
+        actorId: String,
+        retailerIds: List<String>,
+        targetSalesmanId: String,
+        reason: String = "Bulk SR reassignment"
+    ): Int {
+        val actor = requireActiveAdmin(actorId)
+        val cleanIds = retailerIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        require(cleanIds.isNotEmpty()) { "Select at least one retailer" }
+        val cleanReason = reason.trim().ifBlank { "Bulk SR reassignment" }
+        var updatedCount = 0
+        db.withTransaction {
+            val targetUser = db.userDao().getById(targetSalesmanId)
+                ?: throw IllegalArgumentException("Target salesman not found")
+            if (!targetUser.active) throw IllegalStateException("Target salesman is inactive")
+            val now = System.currentTimeMillis()
+            cleanIds.forEachIndexed { idx, rid ->
+                val retailer = db.retailerDao().getById(rid) ?: return@forEachIndexed
+                val oldSm = retailer.salesmanId
+                db.retailerDao().update(retailer.copy(salesmanId = targetSalesmanId))
+                val existingAssign = db.retailerAssignmentDao().getForRetailer(rid)
+                val targetAssign = existingAssign.firstOrNull { it.salesmanId == targetSalesmanId }
+                if (targetAssign == null) {
+                    db.retailerAssignmentDao().insertAll(
+                        listOf(
+                            RetailerSalesmanAssignmentEntity(
+                                id = "${rid}_${targetSalesmanId}",
+                                retailerId = rid,
+                                salesmanId = targetSalesmanId,
+                                brandScope = "",
+                                creditLimit = retailer.creditLimit,
+                                discountPercent = retailer.defaultDiscountPercent,
+                                paymentDueDays = retailer.paymentDueDays.coerceIn(1, 365),
+                                active = true,
+                                assignedBy = actor.id,
+                                createdAt = now + idx
+                            )
+                        )
+                    )
+                } else if (!targetAssign.active) {
+                    db.retailerAssignmentDao().insertAll(listOf(targetAssign.copy(active = true, assignedBy = actor.id)))
+                }
+                insertAudit(
+                    actor = actor.id,
+                    action = "bulk_sr_reassign",
+                    entity = "retailers",
+                    entityId = rid,
+                    reason = cleanReason,
+                    before = oldSm,
+                    after = targetSalesmanId,
+                    createdAt = now + idx
+                )
+                updatedCount++
+            }
+        }
+        syncEngine.scheduleDebouncedPush()
+        return updatedCount
+    }
+
+    suspend fun convertProductToImeiTracked(
+        actorId: String,
+        productId: String,
+        imeis: List<String>,
+        warrantyMonths: Int = 12,
+        note: String? = null
+    ) {
+        val actor = requireActiveAdmin(actorId)
+        val cleanImeis = imeis.map { Formatters.extractImei(it) }.filter { it.isNotEmpty() }
+        require(warrantyMonths in 1..60) { "Warranty must be between 1 and 60 months" }
+        db.withTransaction {
+            val product = db.productDao().getById(productId)
+                ?: throw IllegalArgumentException("Product not found")
+            if (product.isSmartphone) throw IllegalStateException("Product is already IMEI-tracked")
+            if (product.stockQty <= 0) throw IllegalStateException("Product has zero closing stock to convert")
+            if (cleanImeis.size != product.stockQty) {
+                throw IllegalArgumentException("Expected exactly ${product.stockQty} unique IMEIs to preserve stock value")
+            }
+            if (cleanImeis.toSet().size != cleanImeis.size) {
+                throw IllegalArgumentException("Duplicate IMEI found in conversion list")
+            }
+            for (im in cleanImeis) {
+                if (!Formatters.isValidImeiFormat(im)) {
+                    throw IllegalArgumentException("Invalid 15-digit IMEI checksum: $im")
+                }
+                if (db.imeiUnitDao().getByImei(im) != null) {
+                    throw IllegalArgumentException("IMEI already registered: $im")
+                }
+            }
+            val now = System.currentTimeMillis()
+            val today = Formatters.todayIsoDhaka()
+            val receiptId = UUID.randomUUID().toString()
+            val nextOrder = db.stockReceiptDao().maxOrder() + 1L
+            val cleanNote = note?.trim()?.ifBlank { null } ?: "Converted closing stock to IMEI tracking"
+            db.stockReceiptDao().insert(
+                StockReceiptEntity(
+                    id = receiptId,
+                    receiptOrder = nextOrder,
+                    productId = productId,
+                    supplier = "IMEI Conversion (Closing Stock)",
+                    purchaseReference = "CONV-$today-${nextOrder}",
+                    batchReference = "TROYEE_IMEI_CONV",
+                    quantityReceived = cleanImeis.size,
+                    quantityRemaining = cleanImeis.size,
+                    unitCost = product.costPrice ?: 0.0,
+                    receivedOn = today,
+                    note = cleanNote,
+                    createdBy = actor.id,
+                    createdAt = now
+                )
+            )
+            val units = cleanImeis.mapIndexed { idx, im ->
+                ImeiUnitEntity(
+                    id = UUID.randomUUID().toString(),
+                    imei = im,
+                    productId = productId,
+                    receiptId = receiptId,
+                    status = "in_stock",
+                    salesmanId = null,
+                    retailerId = null,
+                    warrantyMonths = warrantyMonths,
+                    createdAt = now + idx
+                )
+            }
+            db.imeiUnitDao().insertAll(units)
+            // Keep costPrice and stockQty untouched on the entity; smartphone display reads in_stock IMEIs
+            db.productDao().update(product.copy(isSmartphone = true))
+            insertAudit(
+                actor = actor.id,
+                action = "imei_conversion",
+                entity = "products",
+                entityId = productId,
+                reason = cleanNote,
+                before = "is_smartphone=false,qty=${product.stockQty}",
+                after = "is_smartphone=true,imeis=${cleanImeis.size},warranty=${warrantyMonths}m",
+                createdAt = now
+            )
+        }
+        syncEngine.scheduleDebouncedPush()
+    }
+
     suspend fun submitRetailerTermsChangeRequest(
         actorId: String,
         retailerId: String,

@@ -695,6 +695,9 @@ private fun FirozaMainShell(
                                     },
                                     onNavigateToStockIssue = { navigateTo(AppRoute.STOCK_ISSUE) },
                                     onOpenImeiTracker = { showImeiTracker = true },
+                                    onConvertToImei = { pid, imeiList, warrantyMonths, convNote, onDone ->
+                                        viewModel.convertProductToImei(pid, imeiList, warrantyMonths, convNote, doneMsg, onDone)
+                                    },
                                     onShowToast = { viewModel.showMessage(it) }
                                 )
                             }
@@ -830,6 +833,9 @@ private fun FirozaMainShell(
                                             }
                                             viewModel.showMessage(msg)
                                         }
+                                    },
+                                    onBulkReassignRetailers = { ids, targetSmId, reason, onDone ->
+                                        viewModel.bulkReassignRetailers(ids, targetSmId, reason, doneMsg, onDone)
                                     }
                                 )
                             }

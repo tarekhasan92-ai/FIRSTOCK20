@@ -187,6 +187,7 @@ fun ProductsScreen(
     ) -> Unit = { _, _, _, _, onDone -> onDone() },
     onNavigateToStockIssue: () -> Unit = {},
     onOpenImeiTracker: () -> Unit = {},
+    onConvertToImei: (productId: String, imeis: List<String>, warrantyMonths: Int, note: String, onDone: () -> Unit) -> Unit = { _, _, _, _, onDone -> onDone() },
     onShowToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -220,6 +221,7 @@ fun ProductsScreen(
     var thresholdTarget by remember { mutableStateOf<ProductStockRow?>(null) }
     var editTarget by remember { mutableStateOf<ProductStockRow?>(null) }
     var deleteTarget by remember { mutableStateOf<ProductStockRow?>(null) }
+    var imeiConvertTarget by remember { mutableStateOf<ProductStockRow?>(null) }
 
     val imeisByProduct = remember(imeis) { imeis.groupBy { it.productId } }
     val recentSuppliers = remember(receipts) {
@@ -547,6 +549,7 @@ fun ProductsScreen(
                                     showReceiveDialog = true
                                 },
                                 onOpenHistory = { historyTarget = p },
+                                onConvertToImei = { imeiConvertTarget = p },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -571,6 +574,7 @@ fun ProductsScreen(
                             showReceiveDialog = true
                         },
                         onOpenHistory = { historyTarget = p },
+                        onConvertToImei = { imeiConvertTarget = p },
                         modifier = Modifier
                             .widthIn(max = 1120.dp)
                             .fillMaxWidth()
@@ -715,6 +719,22 @@ fun ProductsScreen(
             }
         )
     }
+
+    imeiConvertTarget?.let { p ->
+        val existingSet = remember(imeis) { imeis.map { it.imei }.toSet() }
+        com.example.ui.components.ImeiConversionWizardDialog(
+            product = p,
+            existingImeis = existingSet,
+            onValidateImei = onValidateImei,
+            onDismiss = { imeiConvertTarget = null },
+            onConfirmConvert = { imeiList, warrantyMonths, convNote ->
+                onConvertToImei(p.id, imeiList, warrantyMonths, convNote) {
+                    imeiConvertTarget = null
+                }
+            },
+            onShowToast = onShowToast
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -729,6 +749,7 @@ private fun ProductItemCard(
     onDelete: () -> Unit,
     onReceiveStock: () -> Unit,
     onOpenHistory: () -> Unit,
+    onConvertToImei: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalSemanticColors.current
@@ -910,6 +931,20 @@ private fun ProductItemCard(
                                     }
                                 }
                             )
+                            if (isAdmin && !p.isSmartphone && p.stockQty > 0) {
+                                OutlinedButton(
+                                    onClick = onConvertToImei,
+                                    shape = FirozaButtonShape,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("product_convert_imei_btn_${p.id}")
+                                ) {
+                                    Text(
+                                        text = if (LocalAppLang.current == com.example.i18n.AppLang.BN) "IMEI-ট্র্যাকড মোডে রূপান্তর (${p.stockQty})" else "Convert to IMEI-Tracked (${p.stockQty})",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                         }
                     }
                 }

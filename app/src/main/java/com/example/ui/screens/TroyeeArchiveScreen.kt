@@ -115,6 +115,11 @@ import com.example.util.Formatters
 import com.example.util.PrintAndExport
 import com.example.util.TroyeeExportHelper
 import com.example.util.TroyeeTabExport
+import com.example.data.local.LiveAccountingStore
+import com.example.data.local.TroyeeArchiveCache
+import com.example.ui.components.LiveAccountingTabView
+import com.example.ui.components.LiveVoucherDialog
+import com.example.ui.components.TradeAdjustmentDialog
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.abs
@@ -152,6 +157,14 @@ fun TroyeeArchiveScreen(
     var errorMsg by remember { mutableStateOf<String?>(null) }
     var totalCount by remember { mutableIntStateOf(0) }
     var reloadNonce by remember { mutableIntStateOf(0) }
+
+    val archiveCache = remember(context) { TroyeeArchiveCache(context) }
+    var offlineCacheTimestamp by remember { mutableStateOf<Long?>(null) }
+
+    val liveStore = remember(context) { LiveAccountingStore(context) }
+    var liveSnapshot by remember { mutableStateOf(liveStore.loadSnapshot()) }
+    var showLiveVoucherDialog by remember { mutableStateOf(false) }
+    var showTradeAdjustmentDialog by remember { mutableStateOf(false) }
 
     // Per-tab cached state
     var companyInfo by remember { mutableStateOf<TroyeeCompanyInfo?>(null) }
@@ -302,6 +315,14 @@ fun TroyeeArchiveScreen(
     val dateFilterActive = fromDate.isNotBlank() || toDate.isNotBlank()
 
     suspend fun loadTabData(reset: Boolean) {
+        if (activeTab == ArchiveTab.LIVE_ACCOUNTING) {
+            liveSnapshot = liveStore.loadSnapshot()
+            errorMsg = null
+            loading = false
+            loadingMore = false
+            totalCount = liveSnapshot.vouchers.size + liveSnapshot.adjustments.size
+            return
+        }
         if (!archiveClient.isConfigured) {
             errorMsg = if (bn) {
                 "AI Studio Secrets প্যানেলে SUPABASE_ANON_KEY সেট করুন।"
@@ -313,31 +334,52 @@ fun TroyeeArchiveScreen(
         if (reset) {
             loading = true
             errorMsg = null
+            offlineCacheTimestamp = null
         } else {
             loadingMore = true
         }
         try {
             when (activeTab) {
+                ArchiveTab.LIVE_ACCOUNTING -> Unit
                 ArchiveTab.OVERVIEW -> {
                     val (c, rec, fin) = archiveClient.fetchOverview()
                     companyInfo = c
                     reconRows = rec
                     financialRows = fin
-                    if (trialBalance.isEmpty()) trialBalance = archiveClient.fetchTrialBalance()
+                    archiveCache.saveOverview(c, rec, fin)
+                    if (trialBalance.isEmpty()) {
+                        val tb = archiveClient.fetchTrialBalance()
+                        trialBalance = tb
+                        archiveCache.saveTrialBalance(tb)
+                    }
                     totalCount = rec.size
                 }
                 ArchiveTab.ANALYTICS -> {
-                    if (financialRows.isEmpty()) financialRows = archiveClient.fetchFinancialReports()
-                    if (trialBalance.isEmpty()) trialBalance = archiveClient.fetchTrialBalance()
-                    analyticsBundle = archiveClient.fetchAnalyticsBundle()
-                    totalCount = analyticsBundle?.monthlyTrends?.size ?: 0
+                    if (financialRows.isEmpty()) {
+                        val fin = archiveClient.fetchFinancialReports()
+                        financialRows = fin
+                        archiveCache.saveFinancials(fin)
+                    }
+                    if (trialBalance.isEmpty()) {
+                        val tb = archiveClient.fetchTrialBalance()
+                        trialBalance = tb
+                        archiveCache.saveTrialBalance(tb)
+                    }
+                    val bundle = archiveClient.fetchAnalyticsBundle()
+                    analyticsBundle = bundle
+                    archiveCache.saveAnalytics(bundle)
+                    totalCount = bundle.monthlyTrends.size
                 }
                 ArchiveTab.VALIDATION -> {
-                    val (_, rec, fin) = archiveClient.fetchOverview()
+                    val (c, rec, fin) = archiveClient.fetchOverview()
+                    companyInfo = c
                     reconRows = rec
                     financialRows = fin
-                    validationCounts = archiveClient.fetchValidationTableCounts()
-                    totalCount = validationCounts.size
+                    archiveCache.saveOverview(c, rec, fin)
+                    val counts = archiveClient.fetchValidationTableCounts()
+                    validationCounts = counts
+                    archiveCache.saveValidationCounts(counts)
+                    totalCount = counts.size
                 }
                 ArchiveTab.SALES -> {
                     val off = if (reset) 0 else salesInvoices.size
@@ -389,11 +431,13 @@ fun TroyeeArchiveScreen(
                 ArchiveTab.TRIAL_BALANCE -> {
                     val list = archiveClient.fetchTrialBalance()
                     trialBalance = list
+                    archiveCache.saveTrialBalance(list)
                     totalCount = list.size
                 }
                 ArchiveTab.FINANCIALS -> {
                     val list = archiveClient.fetchFinancialReports()
                     financialRows = list
+                    archiveCache.saveFinancials(list)
                     totalCount = list.size
                 }
                 ArchiveTab.LEDGERS -> {
@@ -411,7 +455,58 @@ fun TroyeeArchiveScreen(
                 }
             }
         } catch (e: Exception) {
-            errorMsg = e.message ?: if (bn) "সুপাবেজ থেকে ডাটা লোড ব্যর্থ হয়েছে" else "Failed to load data from Supabase"
+            val restoredAt: Long? = when (activeTab) {
+                ArchiveTab.OVERVIEW -> archiveCache.loadOverview()?.let { cached ->
+                    companyInfo = cached.company
+                    reconRows = cached.reconRows
+                    financialRows = cached.financialRows
+                    if (trialBalance.isEmpty()) {
+                        archiveCache.loadTrialBalance()?.let { tb -> trialBalance = tb.items }
+                    }
+                    totalCount = cached.reconRows.size
+                    cached.savedAtMillis
+                }
+                ArchiveTab.ANALYTICS -> archiveCache.loadAnalytics()?.let { cached ->
+                    if (financialRows.isEmpty()) archiveCache.loadFinancials()?.let { financialRows = it.items }
+                    if (trialBalance.isEmpty()) archiveCache.loadTrialBalance()?.let { trialBalance = it.items }
+                    analyticsBundle = cached.bundle
+                    totalCount = cached.bundle.monthlyTrends.size
+                    cached.savedAtMillis
+                }
+                ArchiveTab.VALIDATION -> {
+                    val ov = archiveCache.loadOverview()
+                    val vc = archiveCache.loadValidationCounts()
+                    if (ov != null || vc != null) {
+                        if (ov != null) {
+                            companyInfo = ov.company
+                            reconRows = ov.reconRows
+                            financialRows = ov.financialRows
+                        }
+                        if (vc != null) {
+                            validationCounts = vc.counts
+                            totalCount = vc.counts.size
+                        }
+                        vc?.savedAtMillis ?: ov?.savedAtMillis
+                    } else null
+                }
+                ArchiveTab.TRIAL_BALANCE -> archiveCache.loadTrialBalance()?.let { cached ->
+                    trialBalance = cached.items
+                    totalCount = cached.items.size
+                    cached.savedAtMillis
+                }
+                ArchiveTab.FINANCIALS -> archiveCache.loadFinancials()?.let { cached ->
+                    financialRows = cached.items
+                    totalCount = cached.items.size
+                    cached.savedAtMillis
+                }
+                else -> null
+            }
+            if (restoredAt != null) {
+                offlineCacheTimestamp = restoredAt
+                errorMsg = null
+            } else {
+                errorMsg = e.message ?: if (bn) "সুপাবেজ থেকে ডাটা লোড ব্যর্থ হয়েছে" else "Failed to load data from Supabase"
+            }
         } finally {
             loading = false
             loadingMore = false
@@ -441,6 +536,7 @@ fun TroyeeArchiveScreen(
         ArchiveTab.TRIAL_BALANCE -> trialBalance.size
         ArchiveTab.FINANCIALS -> financialRows.count { it.reportName == selectedStatement.dbName }
         ArchiveTab.LEDGERS -> if (ledgerModeGroupSummary) groupSummaries.size else ledgers.size
+        ArchiveTab.LIVE_ACCOUNTING -> 1
     }
     val canLoadMore = loadedCount in 1 until totalCount && activeTab in setOf(
         ArchiveTab.SALES, ArchiveTab.PURCHASES, ArchiveTab.VOUCHERS,
@@ -656,8 +752,30 @@ fun TroyeeArchiveScreen(
                 )
             }
 
+            if (offlineCacheTimestamp != null && errorMsg == null) {
+                Surface(
+                    shape = FirozaCardShape,
+                    color = semantic.warningContainer,
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(Icons.Default.CloudOff, contentDescription = null, tint = semantic.warning, modifier = Modifier.size(16.dp))
+                        Text(
+                            text = if (bn) "অফলাইন ক্যাশ দেখানো হচ্ছে • সর্বশেষ সংরক্ষণ: ${Formatters.formatDateTime(offlineCacheTimestamp!!)}"
+                            else "Showing offline cache • Saved: ${Formatters.formatDateTime(offlineCacheTimestamp!!)}",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = semantic.warning
+                        )
+                    }
+                }
+            }
+
             if (archiveClient.isConfigured && !loading && errorMsg == null && totalCount > 0 &&
-                activeTab !in setOf(ArchiveTab.FINANCIALS, ArchiveTab.ANALYTICS, ArchiveTab.VALIDATION)
+                activeTab !in setOf(ArchiveTab.FINANCIALS, ArchiveTab.ANALYTICS, ArchiveTab.VALIDATION, ArchiveTab.LIVE_ACCOUNTING)
             ) {
                 Text(
                     text = if (bn) "দেখানো হচ্ছে $loadedCount / $totalCount টি রেকর্ড" else "Showing $loadedCount of $totalCount records",
@@ -668,7 +786,7 @@ fun TroyeeArchiveScreen(
             }
 
             when {
-                !archiveClient.isConfigured -> {
+                !archiveClient.isConfigured && activeTab != ArchiveTab.LIVE_ACCOUNTING -> {
                     Surface(
                         shape = FirozaCardShape,
                         color = semantic.warningContainer,
@@ -1137,6 +1255,29 @@ fun TroyeeArchiveScreen(
                                     }
                                 }
                             }
+                            ArchiveTab.LIVE_ACCOUNTING -> {
+                                item(key = "live_accounting_body") {
+                                    LiveAccountingTabView(
+                                        vouchers = liveSnapshot.vouchers,
+                                        adjustments = liveSnapshot.adjustments,
+                                        dualRoleParties = liveSnapshot.dualRoleParties,
+                                        bn = bn,
+                                        onOpenNewVoucher = { showLiveVoucherDialog = true },
+                                        onOpenNewAdjustment = { showTradeAdjustmentDialog = true },
+                                        onToggleVoidVoucher = { v ->
+                                            liveStore.setVoucherVoided(v.id, !v.voided)
+                                            liveSnapshot = liveStore.loadSnapshot()
+                                        },
+                                        onPrintVoucher = { v ->
+                                            TroyeeExportHelper.printLiveVoucher(context, companyInfo, v)
+                                        },
+                                        onDeleteAdjustment = { adj ->
+                                            liveStore.deleteAdjustment(adj.id)
+                                            liveSnapshot = liveStore.loadSnapshot()
+                                        }
+                                    )
+                                }
+                            }
                         }
 
                         if (canLoadMore) {
@@ -1274,6 +1415,48 @@ fun TroyeeArchiveScreen(
                 }
             },
             onShowToast = onShowToast
+        )
+    }
+
+    if (showLiveVoucherDialog) {
+        val ledgerPool = remember(ledgers, liveStore) {
+            (liveStore.defaultLedgers + ledgers.map { it.name }).distinct()
+        }
+        LiveVoucherDialog(
+            ledgerSuggestions = ledgerPool,
+            bn = bn,
+            onDismiss = { showLiveVoucherDialog = false },
+            onSave = { vType, vDate, vNarration, vLines ->
+                try {
+                    val saved = liveStore.addVoucher(vType, vDate, vNarration, vLines)
+                    liveSnapshot = liveStore.loadSnapshot()
+                    onShowToast(if (bn) "ভাউচার #${saved.voucherNo} সেভ হয়েছে" else "Saved voucher #${saved.voucherNo}")
+                    null
+                } catch (e: Exception) {
+                    e.message ?: "Invalid voucher"
+                }
+            }
+        )
+    }
+
+    if (showTradeAdjustmentDialog) {
+        val dualPool = remember(liveSnapshot.dualRoleParties) {
+            liveSnapshot.dualRoleParties.map { it.partyName }.distinct()
+        }
+        TradeAdjustmentDialog(
+            dualRoleSuggestions = dualPool,
+            bn = bn,
+            onDismiss = { showTradeAdjustmentDialog = false },
+            onSave = { date, party, ref, role, bonus, less, contra, note ->
+                try {
+                    liveStore.addAdjustment(date, party, ref, role, bonus, less, contra, note)
+                    liveSnapshot = liveStore.loadSnapshot()
+                    onShowToast(if (bn) "এডজাস্টমেন্ট সেভ হয়েছে" else "Adjustment saved")
+                    null
+                } catch (e: Exception) {
+                    e.message ?: "Invalid entry"
+                }
+            }
         )
     }
 }
