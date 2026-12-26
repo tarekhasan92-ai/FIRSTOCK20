@@ -41,7 +41,10 @@ object TroyeeTabExport {
         suppliers: List<TroyeeSupplierRow>,
         trialBalance: List<TroyeeTrialBalanceRow>,
         ledgers: List<TroyeeLedgerRow>,
-        groupSummaries: List<TroyeeAccountGroupSummaryRow>
+        groupSummaries: List<TroyeeAccountGroupSummaryRow>,
+        analyticsTrends: List<com.example.domain.TroyeeMonthlyTrendPoint> = emptyList(),
+        validationCounts: Map<String, Int> = emptyMap(),
+        liveVouchers: List<com.example.domain.LiveVoucherRecord> = emptyList()
     ): ArchiveExportPayload? = when (activeTab) {
         ArchiveTab.OVERVIEW -> ArchiveExportPayload(
             fileName = "troyee_reconciliation.csv",
@@ -164,6 +167,28 @@ object TroyeeTabExport {
                 numericCols = setOf(3, 4, 5, 6, 7, 8)
             )
         }
-        ArchiveTab.ANALYTICS, ArchiveTab.VALIDATION, ArchiveTab.LIVE_ACCOUNTING -> null
+        ArchiveTab.ANALYTICS -> ArchiveExportPayload(
+            fileName = "troyee_monthly_analytics.csv",
+            title = "Troyee Monthly Trends & Analytics",
+            headers = listOf("Month", "Sales", "Purchases", "Collections"),
+            rows = analyticsTrends.map { listOf(it.monthKey, it.sales.toString(), it.purchases.toString(), it.collections.toString()) },
+            numericCols = setOf(1, 2, 3)
+        )
+        ArchiveTab.VALIDATION -> ArchiveExportPayload(
+            fileName = "troyee_validation_counts.csv",
+            title = "Troyee Data Quality Table Counts",
+            headers = listOf("Table Name", "Live Row Count"),
+            rows = validationCounts.entries.map { listOf(it.key, it.value.toString()) },
+            numericCols = setOf(1)
+        )
+        ArchiveTab.LIVE_ACCOUNTING -> ArchiveExportPayload(
+            fileName = "firoza_live_vouchers.csv",
+            title = "Live Double-Entry Vouchers",
+            headers = listOf("Voucher No", "Type", "Date", "Narration", "Total Debit", "Total Credit", "Voided"),
+            rows = liveVouchers.map {
+                listOf(it.voucherNo, it.voucherType.dbValue, it.voucherDate, it.narration, it.totalDebit.toString(), it.totalCredit.toString(), it.voided.toString())
+            },
+            numericCols = setOf(4, 5)
+        )
     }
 }

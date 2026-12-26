@@ -98,8 +98,9 @@ fun ImeiConversionWizardDialog(
     val dupInDbCount = remember(parsedRaw, existingImeis) { parsedRaw.count { it in existingImeis } }
     val dupInListCount = remember(parsedRaw) { parsedRaw.size - parsedRaw.toSet().size }
 
+    val remainingNonImei = (requiredCount - validUniqueImeis.size).coerceAtLeast(0)
     val readyToConvert = requiredCount > 0 &&
-        validUniqueImeis.size == requiredCount &&
+        validUniqueImeis.size in 1..requiredCount &&
         invalidCount == 0 &&
         dupInDbCount == 0 &&
         dupInListCount == 0
@@ -210,6 +211,14 @@ fun ImeiConversionWizardDialog(
                             }
                         }
                         LinearProgressIndicator(progress = { progress }, modifier = Modifier.fillMaxWidth())
+                        if (validUniqueImeis.isNotEmpty() && remainingNonImei > 0) {
+                            Text(
+                                text = if (bn) "আংশিক রূপান্তর: বাকি $remainingNonImei পিস আলাদা নন-IMEI পণ্য হিসেবে সংরক্ষিত থাকবে।"
+                                else "Partial conversion: remaining $remainingNonImei pcs stay as a separate non-IMEI product.",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = semantic.warning
+                            )
+                        }
                     }
 
                     FlowRow(

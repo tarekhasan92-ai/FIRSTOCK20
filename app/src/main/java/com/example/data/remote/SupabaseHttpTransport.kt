@@ -42,9 +42,12 @@ class SupabaseHttpTransport(
 
     private fun Request.Builder.withSupabaseAuth(prefer: String? = null): Request.Builder {
         val key = config.anonKey
+        val userJwt = SupabaseAuthSession.activeAccessTokenOrNull()
         header("apikey", key)
-        // Standard JWT keys require Bearer auth; newer sb_publishable_ keys must only be sent via apikey.
-        if (key.count { it == '.' } == 2) {
+        // Prefer user JWT when signed in (required for strict RLS); fallback to anon JWT when present.
+        if (!userJwt.isNullOrBlank()) {
+            header("Authorization", "Bearer $userJwt")
+        } else if (key.count { it == '.' } == 2) {
             header("Authorization", "Bearer $key")
         }
         header("Accept", "application/json")

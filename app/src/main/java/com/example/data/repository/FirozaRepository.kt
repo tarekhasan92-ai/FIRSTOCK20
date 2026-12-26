@@ -1938,7 +1938,8 @@ class FirozaRepository(
         actorId: String,
         retailerIds: List<String>,
         targetSalesmanId: String,
-        reason: String = "Bulk SR reassignment"
+        reason: String = "Bulk SR reassignment",
+        reassignOpeningBalances: Boolean = true
     ): Int {
         val actor = requireActiveAdmin(actorId)
         val cleanIds = retailerIds.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
@@ -1976,6 +1977,18 @@ class FirozaRepository(
                 } else if (!targetAssign.active) {
                     db.retailerAssignmentDao().insertAll(listOf(targetAssign.copy(active = true, assignedBy = actor.id)))
                 }
+                if (reassignOpeningBalances) {
+                    db.saleDao().getByRetailer(rid).forEach { s ->
+                        if (s.id.startsWith(SupabaseSchema.TROYEE_OPENING_SALE_PREFIX) && s.salesmanId != targetSalesmanId) {
+                            db.saleDao().update(s.copy(salesmanId = targetSalesmanId))
+                        }
+                    }
+                    db.retailerPaymentDao().getByRetailer(rid).forEach { p ->
+                        if (p.id.startsWith(SupabaseSchema.TROYEE_OPENING_CREDIT_PREFIX) && p.salesmanId != targetSalesmanId) {
+                            db.retailerPaymentDao().update(p.copy(salesmanId = targetSalesmanId))
+                        }
+                    }
+                }
                 insertAudit(
                     actor = actor.id,
                     action = "bulk_sr_reassign",
@@ -1983,7 +1996,7 @@ class FirozaRepository(
                     entityId = rid,
                     reason = cleanReason,
                     before = oldSm,
-                    after = targetSalesmanId,
+                    after = "$targetSalesmanId (opening=$reassignOpeningBalances)",
                     createdAt = now + idx
                 )
                 updatedCount++
@@ -1991,6 +2004,43 @@ class FirozaRepository(
         }
         syncEngine.scheduleDebouncedPush()
         return updatedCount
+    }
+
+    suspend fun bulkUpdateRetailerContacts(
+        actorId: String,
+        updates: List<Triple<String, String?, String?>> // retailerId, phone, address
+    ): Int {
+        val actor = requireActiveAdmin(actorId)
+        var count = 0
+        db.withTransaction {
+            val now = System.currentTimeMillis()
+            updates.forEachIndexed { idx, (rid, phone, addr) ->
+                val retailer = db.retailerDao().getById(rid) ?: return@forEachIndexed
+                val cleanPhone = phone?.trim()?.ifBlank { null }
+                val cleanAddr = addr?.trim()?.ifBlank { null }
+                if (cleanPhone == null && cleanAddr == null) return@forEachIndexed
+                val updated = retailer.copy(
+                    phone = cleanPhone ?: retailer.phone,
+                    address = cleanAddr ?: retailer.address
+                )
+                if (updated != retailer) {
+                    db.retailerDao().update(updated)
+                    insertAudit(
+                        actor = actor.id,
+                        action = "bulk_contact_update",
+                        entity = "retailers",
+                        entityId = rid,
+                        reason = "Bulk contact enrichment",
+                        before = "phone=${retailer.phone},addr=${retailer.address}",
+                        after = "phone=${updated.phone},addr=${updated.address}",
+                        createdAt = now + idx
+                    )
+                    count++
+                }
+            }
+        }
+        if (count > 0) syncEngine.scheduleDebouncedPush()
+        return count
     }
 
     suspend fun convertProductToImeiTracked(
@@ -2008,8 +2058,8 @@ class FirozaRepository(
                 ?: throw IllegalArgumentException("Product not found")
             if (product.isSmartphone) throw IllegalStateException("Product is already IMEI-tracked")
             if (product.stockQty <= 0) throw IllegalStateException("Product has zero closing stock to convert")
-            if (cleanImeis.size != product.stockQty) {
-                throw IllegalArgumentException("Expected exactly ${product.stockQty} unique IMEIs to preserve stock value")
+            if (cleanImeis.isEmpty() || cleanImeis.size > product.stockQty) {
+                throw IllegalArgumentException("Provide between 1 and ${product.stockQty} unique IMEIs to preserve stock value")
             }
             if (cleanImeis.toSet().size != cleanImeis.size) {
                 throw IllegalArgumentException("Duplicate IMEI found in conversion list")
@@ -2024,6 +2074,7 @@ class FirozaRepository(
             }
             val now = System.currentTimeMillis()
             val today = Formatters.todayIsoDhaka()
+            val remainingQty = product.stockQty - cleanImeis.size
             val receiptId = UUID.randomUUID().toString()
             val nextOrder = db.stockReceiptDao().maxOrder() + 1L
             val cleanNote = note?.trim()?.ifBlank { null } ?: "Converted closing stock to IMEI tracking"
@@ -2058,8 +2109,27 @@ class FirozaRepository(
                 )
             }
             db.imeiUnitDao().insertAll(units)
-            // Keep costPrice and stockQty untouched on the entity; smartphone display reads in_stock IMEIs
-            db.productDao().update(product.copy(isSmartphone = true))
+
+            if (remainingQty > 0) {
+                val remainderId = UUID.randomUUID().toString()
+                db.productDao().insert(
+                    ProductEntity(
+                        id = remainderId,
+                        name = "${product.name} (Non-IMEI Remaining)",
+                        model = product.model,
+                        sellingPrice = product.sellingPrice,
+                        costPrice = product.costPrice,
+                        isSmartphone = false,
+                        stockQty = remainingQty,
+                        lowStockThreshold = 0,
+                        createdAt = now
+                    )
+                )
+                db.productDao().update(product.copy(isSmartphone = true, stockQty = cleanImeis.size))
+            } else {
+                db.productDao().update(product.copy(isSmartphone = true))
+            }
+
             insertAudit(
                 actor = actor.id,
                 action = "imei_conversion",
@@ -2067,7 +2137,7 @@ class FirozaRepository(
                 entityId = productId,
                 reason = cleanNote,
                 before = "is_smartphone=false,qty=${product.stockQty}",
-                after = "is_smartphone=true,imeis=${cleanImeis.size},warranty=${warrantyMonths}m",
+                after = "is_smartphone=true,imeis=${cleanImeis.size},remaining=$remainingQty,warranty=${warrantyMonths}m",
                 createdAt = now
             )
         }

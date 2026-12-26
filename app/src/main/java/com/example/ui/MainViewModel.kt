@@ -713,11 +713,23 @@ class MainViewModel(
         targetSalesmanId: String,
         reason: String,
         successMsg: String,
+        reassignOpeningBalances: Boolean = true,
         onDone: () -> Unit = {}
     ) {
         val actorId = currentUser.value?.id ?: return
         runAction(successMsg, onDone) {
-            repo.bulkReassignRetailersToSalesman(actorId, retailerIds, targetSalesmanId, reason)
+            repo.bulkReassignRetailersToSalesman(actorId, retailerIds, targetSalesmanId, reason, reassignOpeningBalances)
+        }
+    }
+
+    fun bulkUpdateRetailerContacts(
+        updates: List<Triple<String, String?, String?>>,
+        successMsg: String,
+        onDone: () -> Unit = {}
+    ) {
+        val actorId = currentUser.value?.id ?: return
+        runAction(successMsg, onDone) {
+            repo.bulkUpdateRetailerContacts(actorId, updates)
         }
     }
 

@@ -117,6 +117,8 @@ import com.example.util.TroyeeExportHelper
 import com.example.util.TroyeeTabExport
 import com.example.data.local.LiveAccountingStore
 import com.example.data.local.TroyeeArchiveCache
+import com.example.data.remote.SupabaseLiveAccountingClient
+import com.example.domain.LiveVoucherRecord
 import com.example.ui.components.LiveAccountingTabView
 import com.example.ui.components.LiveVoucherDialog
 import com.example.ui.components.TradeAdjustmentDialog
@@ -162,8 +164,11 @@ fun TroyeeArchiveScreen(
     var offlineCacheTimestamp by remember { mutableStateOf<Long?>(null) }
 
     val liveStore = remember(context) { LiveAccountingStore(context) }
+    val liveSyncClient = remember { SupabaseLiveAccountingClient() }
     var liveSnapshot by remember { mutableStateOf(liveStore.loadSnapshot()) }
+    var liveSyncing by remember { mutableStateOf(false) }
     var showLiveVoucherDialog by remember { mutableStateOf(false) }
+    var editingLiveVoucher by remember { mutableStateOf<LiveVoucherRecord?>(null) }
     var showTradeAdjustmentDialog by remember { mutableStateOf(false) }
 
     // Per-tab cached state
@@ -282,13 +287,16 @@ fun TroyeeArchiveScreen(
         activeTab, ledgerModeGroupSummary, selectedStatement,
         reconRows, financialRows, salesInvoices, purchaseInvoices, vouchers,
         receivables, cashBook, stockSummary, customers, suppliers, trialBalance,
-        ledgers, groupSummaries
+        ledgers, groupSummaries, analyticsBundle, validationCounts, liveSnapshot
     ) {
         TroyeeTabExport.buildPayload(
             activeTab, ledgerModeGroupSummary, selectedStatement,
             reconRows, financialRows, salesInvoices, purchaseInvoices, vouchers,
             receivables, cashBook, stockSummary, customers, suppliers, trialBalance,
-            ledgers, groupSummaries
+            ledgers, groupSummaries,
+            analyticsTrends = analyticsBundle?.monthlyTrends.orEmpty(),
+            validationCounts = validationCounts,
+            liveVouchers = liveSnapshot.vouchers
         )
     }
 
@@ -376,6 +384,11 @@ fun TroyeeArchiveScreen(
                     reconRows = rec
                     financialRows = fin
                     archiveCache.saveOverview(c, rec, fin)
+                    if (trialBalance.isEmpty()) {
+                        val tb = archiveClient.fetchTrialBalance()
+                        trialBalance = tb
+                        archiveCache.saveTrialBalance(tb)
+                    }
                     val counts = archiveClient.fetchValidationTableCounts()
                     validationCounts = counts
                     archiveCache.saveValidationCounts(counts)
@@ -386,47 +399,69 @@ fun TroyeeArchiveScreen(
                     val page = archiveClient.fetchSalesInvoices(searchQuery, off, 50, fromDate, toDate)
                     salesInvoices = if (reset) page.items else salesInvoices + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank() && fromDate.isBlank() && toDate.isBlank()) {
+                        archiveCache.saveSales(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.PURCHASES -> {
                     val off = if (reset) 0 else purchaseInvoices.size
                     val page = archiveClient.fetchPurchaseInvoices(searchQuery, off, 50, fromDate, toDate)
                     purchaseInvoices = if (reset) page.items else purchaseInvoices + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank() && fromDate.isBlank() && toDate.isBlank()) {
+                        archiveCache.savePurchases(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.VOUCHERS -> {
                     val off = if (reset) 0 else vouchers.size
                     val page = archiveClient.fetchVouchers(searchQuery, off, 50, fromDate, toDate, voucherTypeFilter)
                     vouchers = if (reset) page.items else vouchers + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank() && fromDate.isBlank() && toDate.isBlank() && voucherTypeFilter == ArchiveVoucherType.ALL) {
+                        archiveCache.saveVouchers(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.RECEIVABLES -> {
                     val off = if (reset) 0 else receivables.size
                     val page = archiveClient.fetchReceivables(searchQuery, off, 50, fromDate, toDate, receivableFilter)
                     receivables = if (reset) page.items else receivables + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank() && fromDate.isBlank() && toDate.isBlank() && receivableFilter == ArchiveReceivableFilter.ALL) {
+                        archiveCache.saveReceivables(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.CASH_BOOK -> {
                     val off = if (reset) 0 else cashBook.size
                     val page = archiveClient.fetchCashBook(searchQuery, off, 50, fromDate, toDate)
                     cashBook = if (reset) page.items else cashBook + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank() && fromDate.isBlank() && toDate.isBlank()) {
+                        archiveCache.saveCashBook(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.STOCK_SUMMARY -> {
                     val off = if (reset) 0 else stockSummary.size
                     val page = archiveClient.fetchStockSummary(searchQuery, off, 80)
                     stockSummary = if (reset) page.items else stockSummary + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank()) {
+                        archiveCache.saveStockSummary(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.CUSTOMERS -> {
                     val off = if (reset) 0 else customers.size
                     val page = archiveClient.fetchCustomers(searchQuery, off, 80, missingContactOnly)
                     customers = if (reset) page.items else customers + page.items
                     totalCount = page.totalCount
+                    if (reset && searchQuery.isBlank() && !missingContactOnly) {
+                        archiveCache.saveCustomers(page.items, page.totalCount)
+                    }
                 }
                 ArchiveTab.SUPPLIERS -> {
                     val list = archiveClient.fetchSuppliers(searchQuery)
                     suppliers = list
                     totalCount = list.size
+                    if (searchQuery.isBlank()) archiveCache.saveSuppliers(list)
                 }
                 ArchiveTab.TRIAL_BALANCE -> {
                     val list = archiveClient.fetchTrialBalance()
@@ -446,11 +481,13 @@ fun TroyeeArchiveScreen(
                         val page = archiveClient.fetchAccountGroupSummary(searchQuery, off, 80)
                         groupSummaries = if (reset) page.items else groupSummaries + page.items
                         totalCount = page.totalCount
+                        if (reset && searchQuery.isBlank()) archiveCache.saveGroupSummaries(page.items, page.totalCount)
                     } else {
                         val off = if (reset) 0 else ledgers.size
                         val page = archiveClient.fetchLedgers(searchQuery, off, 80)
                         ledgers = if (reset) page.items else ledgers + page.items
                         totalCount = page.totalCount
+                        if (reset && searchQuery.isBlank()) archiveCache.saveLedgers(page.items, page.totalCount)
                     }
                 }
             }
@@ -476,6 +513,7 @@ fun TroyeeArchiveScreen(
                 ArchiveTab.VALIDATION -> {
                     val ov = archiveCache.loadOverview()
                     val vc = archiveCache.loadValidationCounts()
+                    if (trialBalance.isEmpty()) archiveCache.loadTrialBalance()?.let { trialBalance = it.items }
                     if (ov != null || vc != null) {
                         if (ov != null) {
                             companyInfo = ov.company
@@ -499,7 +537,40 @@ fun TroyeeArchiveScreen(
                     totalCount = cached.items.size
                     cached.savedAtMillis
                 }
-                else -> null
+                ArchiveTab.SALES -> archiveCache.loadSales()?.let { (cached, total) ->
+                    salesInvoices = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.PURCHASES -> archiveCache.loadPurchases()?.let { (cached, total) ->
+                    purchaseInvoices = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.VOUCHERS -> archiveCache.loadVouchers()?.let { (cached, total) ->
+                    vouchers = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.RECEIVABLES -> archiveCache.loadReceivables()?.let { (cached, total) ->
+                    receivables = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.CASH_BOOK -> archiveCache.loadCashBook()?.let { (cached, total) ->
+                    cashBook = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.STOCK_SUMMARY -> archiveCache.loadStockSummary()?.let { (cached, total) ->
+                    stockSummary = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.CUSTOMERS -> archiveCache.loadCustomers()?.let { (cached, total) ->
+                    customers = cached.items; totalCount = total; cached.savedAtMillis
+                }
+                ArchiveTab.SUPPLIERS -> archiveCache.loadSuppliers()?.let { cached ->
+                    suppliers = cached.items; totalCount = cached.items.size; cached.savedAtMillis
+                }
+                ArchiveTab.LEDGERS -> if (ledgerModeGroupSummary) {
+                    archiveCache.loadGroupSummaries()?.let { (cached, total) ->
+                        groupSummaries = cached.items; totalCount = total; cached.savedAtMillis
+                    }
+                } else {
+                    archiveCache.loadLedgers()?.let { (cached, total) ->
+                        ledgers = cached.items; totalCount = total; cached.savedAtMillis
+                    }
+                }
+                ArchiveTab.LIVE_ACCOUNTING -> null
             }
             if (restoredAt != null) {
                 offlineCacheTimestamp = restoredAt
@@ -880,7 +951,8 @@ fun TroyeeArchiveScreen(
                                         tableCounts = validationCounts,
                                         reconRows = reconRows,
                                         financialRows = financialRows,
-                                        bn = bn
+                                        bn = bn,
+                                        trialBalance = trialBalance
                                     )
                                 }
                             }
@@ -1262,7 +1334,32 @@ fun TroyeeArchiveScreen(
                                         adjustments = liveSnapshot.adjustments,
                                         dualRoleParties = liveSnapshot.dualRoleParties,
                                         bn = bn,
-                                        onOpenNewVoucher = { showLiveVoucherDialog = true },
+                                        syncing = liveSyncing,
+                                        onSyncCloud = if (liveSyncClient.isConfigured) {
+                                            {
+                                                scope.launch {
+                                                    liveSyncing = true
+                                                    try {
+                                                        liveSyncClient.pushSnapshot(liveSnapshot)
+                                                        val remote = liveSyncClient.pullSnapshot()
+                                                        liveSnapshot = liveStore.mergeFromCloud(remote)
+                                                        onShowToast(if (bn) "ক্লাউড সিঙ্ক সম্পন্ন হয়েছে" else "Live accounting synced")
+                                                    } catch (e: Exception) {
+                                                        onShowToast(e.message ?: if (bn) "ক্লাউড সিঙ্ক ব্যর্থ (আগে 008 মাইগ্রেশন চালান)" else "Cloud sync failed")
+                                                    } finally {
+                                                        liveSyncing = false
+                                                    }
+                                                }
+                                            }
+                                        } else null,
+                                        onOpenNewVoucher = {
+                                            editingLiveVoucher = null
+                                            showLiveVoucherDialog = true
+                                        },
+                                        onEditVoucher = { v ->
+                                            editingLiveVoucher = v
+                                            showLiveVoucherDialog = true
+                                        },
                                         onOpenNewAdjustment = { showTradeAdjustmentDialog = true },
                                         onToggleVoidVoucher = { v ->
                                             liveStore.setVoucherVoided(v.id, !v.voided)
@@ -1422,15 +1519,31 @@ fun TroyeeArchiveScreen(
         val ledgerPool = remember(ledgers, liveStore) {
             (liveStore.defaultLedgers + ledgers.map { it.name }).distinct()
         }
+        val targetEdit = editingLiveVoucher
         LiveVoucherDialog(
             ledgerSuggestions = ledgerPool,
             bn = bn,
-            onDismiss = { showLiveVoucherDialog = false },
+            initialVoucher = targetEdit,
+            onDismiss = {
+                showLiveVoucherDialog = false
+                editingLiveVoucher = null
+            },
             onSave = { vType, vDate, vNarration, vLines ->
                 try {
-                    val saved = liveStore.addVoucher(vType, vDate, vNarration, vLines)
+                    val saved = if (targetEdit != null) {
+                        liveStore.updateVoucher(targetEdit.id, vType, vDate, vNarration, vLines)
+                    } else {
+                        liveStore.addVoucher(vType, vDate, vNarration, vLines)
+                    }
                     liveSnapshot = liveStore.loadSnapshot()
-                    onShowToast(if (bn) "ভাউচার #${saved.voucherNo} সেভ হয়েছে" else "Saved voucher #${saved.voucherNo}")
+                    onShowToast(
+                        if (targetEdit != null) {
+                            if (bn) "ভাউচার #${saved.voucherNo} আপডেট হয়েছে" else "Updated voucher #${saved.voucherNo}"
+                        } else {
+                            if (bn) "ভাউচার #${saved.voucherNo} সেভ হয়েছে" else "Saved voucher #${saved.voucherNo}"
+                        }
+                    )
+                    editingLiveVoucher = null
                     null
                 } catch (e: Exception) {
                     e.message ?: "Invalid voucher"

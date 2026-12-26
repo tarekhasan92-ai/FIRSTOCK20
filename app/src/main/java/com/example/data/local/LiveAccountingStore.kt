@@ -140,6 +140,79 @@ class LiveAccountingStore(context: Context) {
         saveSnapshot(current.copy(vouchers = updated))
     }
 
+    fun updateVoucher(
+        voucherId: String,
+        voucherType: LiveVoucherType,
+        voucherDate: String,
+        narration: String,
+        rawLines: List<LiveVoucherLine>
+    ): LiveVoucherRecord = synchronized(lock) {
+        val cleanDate = voucherDate.trim()
+        require(cleanDate.matches(Regex("^\\d{4}-\\d{2}-\\d{2}$"))) {
+            "Valid date (YYYY-MM-DD) is required"
+        }
+        val cleanLines = rawLines
+            .map {
+                it.copy(
+                    ledgerName = it.ledgerName.trim(),
+                    accountGroup = it.accountGroup.trim(),
+                    note = it.note.trim()
+                )
+            }
+            .filter { it.ledgerName.isNotEmpty() && (it.debit > 0.0 || it.credit > 0.0) }
+        require(cleanLines.size >= 2) { "At least two Dr/Cr lines are required" }
+        require(cleanLines.all { it.debit >= 0.0 && it.credit >= 0.0 }) { "Debit and credit amounts must be non-negative" }
+        require(cleanLines.none { it.debit > 0.0 && it.credit > 0.0 }) { "Each line must carry either Debit or Credit, not both" }
+        val totalDr = cleanLines.sumOf { it.debit }
+        val totalCr = cleanLines.sumOf { it.credit }
+        require(totalDr > 0.0 && abs(totalDr - totalCr) < 0.01) {
+            "Voucher is unbalanced: Dr ($totalDr) must equal Cr ($totalCr)"
+        }
+        val current = loadSnapshot()
+        val existing = current.vouchers.firstOrNull { it.id == voucherId }
+            ?: throw IllegalArgumentException("Voucher not found")
+        val updatedRecord = existing.copy(
+            voucherType = voucherType,
+            voucherDate = cleanDate,
+            narration = narration.trim(),
+            lines = cleanLines
+        )
+        saveSnapshot(
+            current.copy(
+                vouchers = current.vouchers.map { if (it.id == voucherId) updatedRecord else it }
+            )
+        )
+        return updatedRecord
+    }
+
+    fun mergeFromCloud(remote: Snapshot): Snapshot = synchronized(lock) {
+        val local = loadSnapshot()
+        val vouchersMerged = (local.vouchers + remote.vouchers)
+            .associateBy { it.id }
+            .values
+            .sortedByDescending { it.createdAt }
+        val adjMerged = (local.adjustments + remote.adjustments)
+            .associateBy { it.id }
+            .values
+            .sortedByDescending { it.createdAt }
+        val dualMerged = (local.dualRoleParties + remote.dualRoleParties)
+            .distinctBy { it.partyName.lowercase() }
+        val merged = Snapshot(vouchersMerged, adjMerged, dualMerged.ifEmpty { seededDualRoleParties })
+        saveSnapshot(merged)
+        return merged
+    }
+
+    fun computeLedgerNetImpact(vouchers: List<LiveVoucherRecord> = loadSnapshot().vouchers): Map<String, Double> {
+        val out = linkedMapOf<String, Double>()
+        vouchers.filterNot { it.voided }.forEach { v ->
+            v.lines.forEach { l ->
+                val prev = out[l.ledgerName] ?: 0.0
+                out[l.ledgerName] = prev + (l.debit - l.credit)
+            }
+        }
+        return out
+    }
+
     fun addAdjustment(
         date: String,
         partyName: String,

@@ -834,8 +834,11 @@ private fun FirozaMainShell(
                                             viewModel.showMessage(msg)
                                         }
                                     },
-                                    onBulkReassignRetailers = { ids, targetSmId, reason, onDone ->
-                                        viewModel.bulkReassignRetailers(ids, targetSmId, reason, doneMsg, onDone)
+                                    onBulkReassignRetailers = { ids, targetSmId, reason, reassignOpening, onDone ->
+                                        viewModel.bulkReassignRetailers(ids, targetSmId, reason, doneMsg, reassignOpening, onDone)
+                                    },
+                                    onBulkUpdateContacts = { updates, onDone ->
+                                        viewModel.bulkUpdateRetailerContacts(updates, doneMsg, onDone)
                                     }
                                 )
                             }

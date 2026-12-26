@@ -318,3 +318,66 @@ DROP POLICY IF EXISTS settings_staff_read ON public.business_settings;
 CREATE POLICY settings_staff_read ON public.business_settings
     FOR SELECT TO authenticated
     USING (public.app_current_user_id() IS NOT NULL);
+
+DROP POLICY IF EXISTS assignments_staff_read ON public.retailer_salesman_assignments;
+CREATE POLICY assignments_staff_read ON public.retailer_salesman_assignments
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin() OR salesman_id = public.app_current_user_id());
+
+DROP POLICY IF EXISTS approvals_staff_read ON public.retailer_approval_requests;
+DROP POLICY IF EXISTS approvals_staff_insert ON public.retailer_approval_requests;
+CREATE POLICY approvals_staff_read ON public.retailer_approval_requests
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin() OR requested_by = public.app_current_user_id());
+CREATE POLICY approvals_staff_insert ON public.retailer_approval_requests
+    FOR INSERT TO authenticated
+    WITH CHECK (requested_by = public.app_current_user_id() OR public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS stock_receipts_manager_read ON public.stock_receipts;
+CREATE POLICY stock_receipts_manager_read ON public.stock_receipts
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS stock_movements_staff_read ON public.stock_movements;
+CREATE POLICY stock_movements_staff_read ON public.stock_movements
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin() OR salesman_id = public.app_current_user_id());
+
+DROP POLICY IF EXISTS sales_returns_staff_read ON public.sales_returns;
+DROP POLICY IF EXISTS sales_returns_staff_insert ON public.sales_returns;
+CREATE POLICY sales_returns_staff_read ON public.sales_returns
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin() OR salesman_id = public.app_current_user_id());
+CREATE POLICY sales_returns_staff_insert ON public.sales_returns
+    FOR INSERT TO authenticated
+    WITH CHECK (salesman_id = public.app_current_user_id() OR public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS purchase_returns_manager_read ON public.purchase_returns;
+CREATE POLICY purchase_returns_manager_read ON public.purchase_returns
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS supplier_payments_manager_read ON public.supplier_payments;
+CREATE POLICY supplier_payments_manager_read ON public.supplier_payments
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS dealer_blocks_staff_read ON public.dealer_blocks;
+CREATE POLICY dealer_blocks_staff_read ON public.dealer_blocks
+    FOR SELECT TO authenticated
+    USING (public.app_current_user_id() IS NOT NULL);
+
+DROP POLICY IF EXISTS dealer_risk_manager_read ON public.dealer_risk_assessments;
+CREATE POLICY dealer_risk_manager_read ON public.dealer_risk_assessments
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS audit_manager_read ON public.business_audit;
+CREATE POLICY audit_manager_read ON public.business_audit
+    FOR SELECT TO authenticated
+    USING (public.app_is_manager_or_admin());
+
+DROP POLICY IF EXISTS deleted_records_staff_read ON public.deleted_records;
+CREATE POLICY deleted_records_staff_read ON public.deleted_records
+    FOR SELECT TO authenticated
+    USING (public.app_current_user_id() IS NOT NULL);

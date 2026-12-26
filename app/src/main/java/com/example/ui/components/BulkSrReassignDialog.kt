@@ -53,10 +53,11 @@ fun BulkSrReassignDialog(
     salesmen: List<UserEntity>,
     busy: Boolean,
     onDismiss: () -> Unit,
-    onConfirmAssign: (retailerIds: List<String>, targetSalesmanId: String, reason: String) -> Unit
+    onConfirmAssign: (retailerIds: List<String>, targetSalesmanId: String, reason: String, reassignOpeningBalances: Boolean) -> Unit
 ) {
     val bn = LocalAppLang.current == AppLang.BN
     var importedOnly by remember { mutableStateOf(true) }
+    var reassignOpening by remember { mutableStateOf(true) }
     var search by remember { mutableStateOf("") }
     var targetSalesmanId by remember(salesmen) { mutableStateOf(salesmen.firstOrNull()?.id ?: "") }
     var reason by remember { mutableStateOf(if (bn) "বাল্ক SR অ্যাসাইনমেন্ট" else "Bulk SR reassignment") }
@@ -216,6 +217,17 @@ fun BulkSrReassignDialog(
                     }
                 }
 
+                Row(
+                    modifier = Modifier.fillMaxWidth().clickable { reassignOpening = !reassignOpening },
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Checkbox(checked = reassignOpening, onCheckedChange = { reassignOpening = it })
+                    Text(
+                        text = if (bn) "ওপেনিং বাকিও (tr-open-*) এই SR-এ স্থানান্তর করুন" else "Also attribute opening balance (tr-open-*) to this SR",
+                        style = MaterialTheme.typography.bodySmall
+                    )
+                }
+
                 OutlinedTextField(
                     value = reason,
                     onValueChange = { reason = it },
@@ -229,7 +241,7 @@ fun BulkSrReassignDialog(
         },
         confirmButton = {
             Button(
-                onClick = { onConfirmAssign(selectedIds.toList(), targetSalesmanId, reason) },
+                onClick = { onConfirmAssign(selectedIds.toList(), targetSalesmanId, reason, reassignOpening) },
                 enabled = !busy && selectedIds.isNotEmpty() && targetSalesmanId.isNotBlank(),
                 shape = FirozaButtonShape,
                 modifier = Modifier.heightIn(min = 48.dp).testTag("bulk_sr_confirm_btn")

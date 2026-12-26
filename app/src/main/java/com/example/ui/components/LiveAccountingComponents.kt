@@ -21,8 +21,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Balance
+import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material.icons.filled.Undo
 import androidx.compose.material.icons.filled.Warning
@@ -72,18 +75,43 @@ fun LiveAccountingTabView(
     adjustments: List<TradeAdjustmentEntry>,
     dualRoleParties: List<DualRolePartyLink>,
     bn: Boolean,
+    syncing: Boolean = false,
+    onSyncCloud: (() -> Unit)? = null,
     onOpenNewVoucher: () -> Unit,
+    onEditVoucher: (LiveVoucherRecord) -> Unit = {},
     onOpenNewAdjustment: () -> Unit,
     onToggleVoidVoucher: (LiveVoucherRecord) -> Unit,
     onPrintVoucher: (LiveVoucherRecord) -> Unit,
     onDeleteAdjustment: (TradeAdjustmentEntry) -> Unit
 ) {
     val semantic = LocalSemanticColors.current
+    var searchQuery by remember { mutableStateOf("") }
+    var typeFilter by remember { mutableStateOf<LiveVoucherType?>(null) }
+
+    val filteredVouchers = remember(vouchers, searchQuery, typeFilter) {
+        val q = searchQuery.trim().lowercase()
+        vouchers.filter { v ->
+            val matchType = typeFilter == null || v.voucherType == typeFilter
+            val matchSearch = q.isEmpty() ||
+                v.voucherNo.lowercase().contains(q) ||
+                v.narration.lowercase().contains(q) ||
+                v.voucherDate.contains(q) ||
+                v.lines.any { it.ledgerName.lowercase().contains(q) }
+            matchType && matchSearch
+        }
+    }
     val activeVouchers = remember(vouchers) { vouchers.filterNot { it.voided } }
     val totalVoucherAmt = remember(activeVouchers) { activeVouchers.sumOf { it.totalDebit } }
     val totalBonusQty = remember(adjustments) { adjustments.sumOf { it.bonusQty } }
     val totalOtherLess = remember(adjustments) { adjustments.sumOf { it.otherLessAmount } }
     val totalContra = remember(adjustments) { adjustments.sumOf { it.contraAmount } }
+    val ledgerImpact = remember(activeVouchers) {
+        val m = linkedMapOf<String, Double>()
+        activeVouchers.forEach { v ->
+            v.lines.forEach { l -> m[l.ledgerName] = (m[l.ledgerName] ?: 0.0) + (l.debit - l.credit) }
+        }
+        m.entries.filter { abs(it.value) >= 0.01 }.sortedByDescending { abs(it.value) }.take(6)
+    }
 
     Column(
         modifier = Modifier.fillMaxWidth(),
@@ -112,6 +140,18 @@ fun LiveAccountingTabView(
                 Icon(Icons.Default.SwapHoriz, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(if (bn) "বোনাস / ছাড় / ডুয়াল পার্টি" else "Bonus / Less / Dual-Role")
+            }
+            if (onSyncCloud != null) {
+                OutlinedButton(
+                    onClick = onSyncCloud,
+                    enabled = !syncing,
+                    shape = FirozaButtonShape,
+                    modifier = Modifier.heightIn(min = 48.dp).testTag("live_voucher_sync_btn")
+                ) {
+                    Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(if (syncing) (if (bn) "সিঙ্ক হচ্ছে..." else "Syncing...") else (if (bn) "ক্লাউড সিঙ্ক" else "Sync Cloud"))
+                }
             }
         }
 
@@ -180,23 +220,82 @@ fun LiveAccountingTabView(
             }
         }
 
+        // Live Ledger Net Impact Card
+        if (ledgerImpact.isNotEmpty()) {
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = FirozaCardShape,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow),
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        text = if (bn) "লাইভ লেজার নেট প্রভাব (ট্রায়াল ব্যালেন্স সামারি)" else "Live Ledger Net Impact",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    ledgerImpact.forEach { (ledger, delta) ->
+                        val isDr = delta >= 0
+                        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                            Text(ledger, style = MaterialTheme.typography.bodySmall, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                            Text(
+                                "${Formatters.money(abs(delta))} ${if (isDr) "Dr" else "Cr"}",
+                                style = MaterialTheme.typography.bodySmall,
+                                fontWeight = FontWeight.SemiBold,
+                                color = if (isDr) MaterialTheme.colorScheme.primary else semantic.success
+                            )
+                        }
+                    }
+                }
+            }
+        }
+
+        // Search & Voucher Type Filters
+        OutlinedTextField(
+            value = searchQuery,
+            onValueChange = { searchQuery = it },
+            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+            label = { Text(if (bn) "ভাউচার নম্বর, তারিখ বা লেজার খুঁজুন" else "Search voucher no, date or ledger") },
+            singleLine = true,
+            shape = FirozaFieldShape,
+            colors = firozaFieldColors(),
+            modifier = Modifier.fillMaxWidth().testTag("live_voucher_search_input")
+        )
+        Row(
+            modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            FilterChip(
+                selected = typeFilter == null,
+                onClick = { typeFilter = null },
+                label = { Text(if (bn) "সব (${vouchers.size})" else "All (${vouchers.size})") }
+            )
+            LiveVoucherType.entries.forEach { vt ->
+                FilterChip(
+                    selected = typeFilter == vt,
+                    onClick = { typeFilter = vt },
+                    label = { Text(if (bn) vt.bnLabel else vt.enLabel) }
+                )
+            }
+        }
+
         // Live Vouchers List
         Text(
-            text = if (bn) "লাইভ ডাবল-এন্ট্রি ভাউচার (${vouchers.size})" else "Live Double-Entry Vouchers (${vouchers.size})",
+            text = if (bn) "লাইভ ডাবল-এন্ট্রি ভাউচার (${filteredVouchers.size})" else "Live Double-Entry Vouchers (${filteredVouchers.size})",
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(top = 4.dp)
         )
-        if (vouchers.isEmpty()) {
+        if (filteredVouchers.isEmpty()) {
             EmptyStateBanner(
                 message = if (bn) {
-                    "এখনো কোনো লাইভ ভাউচার তৈরি হয়নি। 'নতুন ডাবল-এন্ট্রি ভাউচার' বাটনে ট্যাপ করুন।"
+                    "কোনো মিলিত ভাউচার পাওয়া যায়নি।"
                 } else {
-                    "No live vouchers yet. Tap 'New Double-Entry Voucher' to post a balanced entry."
+                    "No matching live vouchers found."
                 }
             )
         } else {
-            vouchers.forEach { v ->
+            filteredVouchers.forEach { v ->
                 val balanced = abs(v.totalDebit - v.totalCredit) < 0.01
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -278,6 +377,12 @@ fun LiveAccountingTabView(
                                 )
                             }
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                IconButton(
+                                    onClick = { onEditVoucher(v) },
+                                    modifier = Modifier.testTag("live_voucher_edit_${v.id}")
+                                ) {
+                                    Icon(Icons.Default.Edit, contentDescription = if (bn) "সম্পাদনা" else "Edit")
+                                }
                                 IconButton(
                                     onClick = { onPrintVoucher(v) },
                                     modifier = Modifier.testTag("live_voucher_print_${v.id}")
@@ -398,21 +503,27 @@ private class EditableVoucherLine(
 fun LiveVoucherDialog(
     ledgerSuggestions: List<String>,
     bn: Boolean,
+    initialVoucher: LiveVoucherRecord? = null,
     onDismiss: () -> Unit,
     onSave: (LiveVoucherType, String, String, List<LiveVoucherLine>) -> String?
 ) {
     val semantic = LocalSemanticColors.current
-    var voucherType by remember { mutableStateOf(LiveVoucherType.JOURNAL) }
-    var voucherDate by remember { mutableStateOf(Formatters.todayIsoDhaka()) }
-    var narration by remember { mutableStateOf("") }
+    var voucherType by remember(initialVoucher) { mutableStateOf(initialVoucher?.voucherType ?: LiveVoucherType.JOURNAL) }
+    var voucherDate by remember(initialVoucher) { mutableStateOf(initialVoucher?.voucherDate ?: Formatters.todayIsoDhaka()) }
+    var narration by remember(initialVoucher) { mutableStateOf(initialVoucher?.narration ?: "") }
     var activeLineIndex by remember { mutableStateOf(0) }
     var errorText by remember { mutableStateOf<String?>(null) }
 
-    val lines = remember {
-        mutableStateListOf(
-            EditableVoucherLine(ledger = ""),
-            EditableVoucherLine(ledger = "")
-        )
+    val lines = remember(initialVoucher) {
+        val seed = initialVoucher?.lines?.map {
+            EditableVoucherLine(
+                id = it.id,
+                ledger = it.ledgerName,
+                debit = if (it.debit > 0.0) Formatters.moneyInput(it.debit) else "",
+                credit = if (it.credit > 0.0) Formatters.moneyInput(it.credit) else ""
+            )
+        }?.takeIf { it.size >= 2 } ?: listOf(EditableVoucherLine(), EditableVoucherLine())
+        mutableStateListOf<EditableVoucherLine>().apply { addAll(seed) }
     }
 
     val totalDr = lines.sumOf { it.debit.toDoubleOrNull() ?: 0.0 }

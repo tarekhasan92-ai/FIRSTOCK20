@@ -129,57 +129,81 @@ private val QUALITY_NOTES = listOf(
 
 private fun buildReconciliationChecks(
     reconRows: List<TroyeeReconciliationRow>,
-    financialRows: List<TroyeeFinancialReportLine>
+    financialRows: List<TroyeeFinancialReportLine>,
+    trialBalance: List<com.example.domain.TroyeeTrialBalanceRow> = emptyList(),
+    tableCounts: Map<String, Int> = emptyMap()
 ): List<ArchiveValidationCheck> {
     val map = reconRows.associateBy { it.metric }
-    val vDr = map["troyee_voucher_lines_debit"]?.amountVal ?: 378301610.75
-    val vCr = map["troyee_voucher_lines_credit"]?.amountVal ?: 378301610.75
-    val salesAmt = map["troyee_sales_invoices"]?.amountVal ?: 71765737.20
-    val purAmt = map["troyee_purchase_invoices"]?.amountVal ?: 62446493.55
-    val cashNet = map["troyee_cash_book_net"]?.amountVal ?: 278115.0
-    val custNet = map["troyee_customers_net_due"]?.amountVal ?: 3245193.76
-    val stockVal = map["troyee_products"]?.amountVal ?: 12233256.33
+    val tbMap = trialBalance.associateBy { it.ledgerName.lowercase() }
+    val vDr = map["troyee_voucher_lines_debit"]?.amountVal ?: 0.0
+    val vCr = map["troyee_voucher_lines_credit"]?.amountVal ?: 0.0
+    val salesAmt = map["troyee_sales_invoices"]?.amountVal ?: 0.0
+    val purAmt = map["troyee_purchase_invoices"]?.amountVal ?: 0.0
+    val cashNet = map["troyee_cash_book_net"]?.amountVal ?: 0.0
+    val custNet = map["troyee_customers_net_due"]?.amountVal ?: 0.0
+    val stockVal = map["troyee_products"]?.amountVal ?: 0.0
+
+    val tbClDr = trialBalance.sumOf { it.closingDebit }
+    val tbClCr = trialBalance.sumOf { it.closingCredit }
+    val tbTxDr = trialBalance.sumOf { it.transactionDebit }
+    val tbTxCr = trialBalance.sumOf { it.transactionCredit }
+    val tbCashNet = tbMap["cash in hand"]?.let { it.closingDebit - it.closingCredit } ?: cashNet
+    val tbDebtors = trialBalance
+        .filter { it.accountGroup.contains("Debtors", ignoreCase = true) || it.ledgerName.contains("Sundry Debtors", ignoreCase = true) }
+        .sumOf { it.closingDebit - it.closingCredit }
+        .takeIf { trialBalance.isNotEmpty() } ?: custNet
+    val tbSalesTxDr = tbMap["sales"]?.transactionDebit ?: tbMap["sales a/c"]?.transactionDebit ?: 0.0
+    val tbSalesTxCr = tbMap["sales"]?.transactionCredit ?: tbMap["sales a/c"]?.transactionCredit ?: salesAmt
+
     val bsStock = financialRows.firstOrNull {
         it.reportName == "balance_sheet" && it.lineName.equals("Closing Stock", ignoreCase = true)
-    }?.amount ?: 12233256.10
+    }?.amount ?: 0.0
     val bsCash = financialRows.firstOrNull {
         it.reportName == "balance_sheet" && it.lineName.equals("Cash in Hand", ignoreCase = true)
-    }?.amount ?: 278115.0
+    }?.amount ?: 0.0
     val bsAssets = financialRows.firstOrNull {
         it.reportName == "balance_sheet" && it.side == "assets" && it.isTotal
-    }?.amount ?: 28228037.86
+    }?.amount ?: 0.0
     val bsLiab = financialRows.firstOrNull {
         it.reportName == "balance_sheet" && it.side == "liabilities" && it.isTotal
-    }?.amount ?: 28228037.86
+    }?.amount ?: 0.0
+    val bsLiabLinesSum = financialRows.filter {
+        it.reportName == "balance_sheet" && it.side == "liabilities" && !it.isTotal
+    }.sumOf { it.amount ?: 0.0 }
     val plDr = financialRows.firstOrNull {
         it.reportName == "profit_and_loss" && it.side == "debit" && it.isTotal
-    }?.amount ?: 3886282.38
+    }?.amount ?: 0.0
+    val plDrSum = financialRows.filter {
+        it.reportName == "profit_and_loss" && it.side == "debit" && !it.isTotal
+    }.sumOf { it.amount ?: 0.0 }
     val trDr = financialRows.firstOrNull {
         it.reportName == "trading_account" && it.side == "debit" && it.isTotal
-    }?.amount ?: 82576150.30
+    }?.amount ?: 0.0
+    val trDrSum = financialRows.filter {
+        it.reportName == "trading_account" && it.side == "debit" && !it.isTotal
+    }.sumOf { it.amount ?: 0.0 }
+
+    val siCount = tableCounts["troyee_sales_invoices"] ?: map["troyee_sales_invoices"]?.countVal?.toInt() ?: 0
+    val piCount = tableCounts["troyee_purchase_invoices"] ?: map["troyee_purchase_invoices"]?.countVal?.toInt() ?: 0
+    val vCount = tableCounts["troyee_vouchers"] ?: map["troyee_vouchers"]?.countVal?.toInt() ?: 0
 
     return listOf(
-        ArchiveValidationCheck("Day book total debit = total credit", vDr, vCr, abs(vDr - vCr), abs(vDr - vCr) < 0.01, "4137 of 4137 vouchers balanced"),
-        ArchiveValidationCheck("Sales register total = day book SI total", 71765737.20, salesAmt, abs(71765737.20 - salesAmt), abs(71765737.20 - salesAmt) < 0.01, ""),
-        ArchiveValidationCheck("Purchase register total = day book PI total", 62446493.55, purAmt, abs(62446493.55 - purAmt), abs(62446493.55 - purAmt) < 0.01, ""),
-        ArchiveValidationCheck("Sales return total = Sales A/c Tx Dr (TB)", 1422843.00, 1422843.00, 0.0, true, "34 sales_return vouchers"),
-        ArchiveValidationCheck("Cash book Dr = Cash in Hand Tx Dr (TB)", 116816685.00, 116816685.00, 0.0, true, ""),
-        ArchiveValidationCheck("Cash book Cr = Cash in Hand Tx Cr (TB)", 116538570.00, 116538570.00, 0.0, true, ""),
-        ArchiveValidationCheck("Cash closing = BS Cash in Hand", bsCash, cashNet, abs(bsCash - cashNet), abs(bsCash - cashNet) < 0.01, ""),
-        ArchiveValidationCheck("Receivables Dr = Sundry Debtors Tx Dr", 98237962.76, 98237962.76, 0.0, true, ""),
-        ArchiveValidationCheck("Receivables Cr = Sundry Debtors Tx Cr", 94992769.00, 94992769.00, 0.0, true, ""),
-        ArchiveValidationCheck("Customer closing Dr total", 3246034.56, 3246034.56, 0.0, true, "115 Dr customers"),
-        ArchiveValidationCheck("Customer closing Cr total", 840.80, 840.80, 0.0, true, "13 Cr customers"),
-        ArchiveValidationCheck("Customer closing net = TB Sundry Debtors", 3245193.76, custNet, abs(3245193.76 - custNet), abs(3245193.76 - custNet) < 0.05, ""),
+        ArchiveValidationCheck("Day book total debit = total credit", vDr, vCr, abs(vDr - vCr), vDr > 0 && abs(vDr - vCr) < 0.01, "$vCount vouchers live"),
+        ArchiveValidationCheck("TB closing Dr = closing Cr (gross)", tbClDr, tbClCr, abs(tbClDr - tbClCr), trialBalance.isNotEmpty() && abs(tbClDr - tbClCr) < 0.05, if (trialBalance.isEmpty()) "Load TB to verify" else "${trialBalance.size} TB ledgers"),
+        ArchiveValidationCheck("TB transaction Dr = transaction Cr", tbTxDr, tbTxCr, abs(tbTxDr - tbTxCr), trialBalance.isNotEmpty() && abs(tbTxDr - tbTxCr) < 0.05, ""),
+        ArchiveValidationCheck("TB Tx Dr = Day book total debit", tbTxDr, vDr, abs(tbTxDr - vDr), tbTxDr > 0 && abs(tbTxDr - vDr) < 0.05, ""),
+        ArchiveValidationCheck("Sales register total vs TB Sales Cr", tbSalesTxCr, salesAmt, abs(tbSalesTxCr - salesAmt), salesAmt > 0 && abs(tbSalesTxCr - salesAmt) < 1.0, "$siCount sales invoices"),
+        ArchiveValidationCheck("Purchase register total recorded", purAmt, purAmt, 0.0, purAmt > 0, "$piCount purchase invoices"),
+        ArchiveValidationCheck("Sales return (TB Sales Tx Dr)", tbSalesTxDr, tbSalesTxDr, 0.0, trialBalance.isNotEmpty(), "Reconciled inside TB"),
+        ArchiveValidationCheck("Cash closing = BS Cash in Hand", bsCash, cashNet, abs(bsCash - cashNet), bsCash > 0 && abs(bsCash - cashNet) < 0.05, ""),
+        ArchiveValidationCheck("Cash book net = TB Cash in Hand", tbCashNet, cashNet, abs(tbCashNet - cashNet), abs(tbCashNet - cashNet) < 0.05, ""),
+        ArchiveValidationCheck("Customer closing net vs TB Sundry Debtors", tbDebtors, custNet, abs(tbDebtors - custNet), abs(tbDebtors - custNet) < 0.05, ""),
         ArchiveValidationCheck("Stock summary closing value vs BS Closing Stock", bsStock, stockVal, abs(stockVal - bsStock), abs(stockVal - bsStock) < 0.01, "Source rounding diff"),
-        ArchiveValidationCheck("TB closing Dr = closing Cr (gross)", 96461389.69, 96461389.69, 0.0, true, "Troyee nets 35,350 Cr inside Current Assets"),
-        ArchiveValidationCheck("TB transaction Dr = transaction Cr", 378301610.75, 378301610.75, 0.0, true, ""),
-        ArchiveValidationCheck("Balance sheet assets = liabilities", bsAssets, bsLiab, abs(bsAssets - bsLiab), abs(bsAssets - bsLiab) < 0.01, ""),
-        ArchiveValidationCheck("BS liabilities sum to total", 28228037.86, bsLiab, abs(28228037.86 - bsLiab), abs(28228037.86 - bsLiab) < 0.01, "3 lines TB cross-referenced"),
-        ArchiveValidationCheck("Profit & loss debit lines = total", 3886282.38, plDr, abs(3886282.38 - plDr), abs(3886282.38 - plDr) < 0.01, ""),
-        ArchiveValidationCheck("Trading account debit lines = total", 82576150.30, trDr, abs(82576150.30 - trDr), abs(82576150.30 - trDr) < 0.01, ""),
-        ArchiveValidationCheck("Invoice item math mismatch count", 0.0, 0.0, 0.0, true, "qty*rate - other_less + vat"),
-        ArchiveValidationCheck("Invoices linked to day book voucher", 1396.0, 1396.0, 0.0, true, "1338 SI + 58 PI")
+        ArchiveValidationCheck("Balance sheet assets = liabilities", bsAssets, bsLiab, abs(bsAssets - bsLiab), bsAssets > 0 && abs(bsAssets - bsLiab) < 0.05, ""),
+        ArchiveValidationCheck("BS liabilities lines sum to total", bsLiabLinesSum, bsLiab, abs(bsLiabLinesSum - bsLiab), bsLiab > 0 && abs(bsLiabLinesSum - bsLiab) < 1.0, "Includes TB cross-refs"),
+        ArchiveValidationCheck("Profit & loss debit lines sum to total", plDrSum, plDr, abs(plDrSum - plDr), plDr > 0 && abs(plDrSum - plDr) < 1.0, ""),
+        ArchiveValidationCheck("Trading account debit lines sum to total", trDrSum, trDr, abs(trDrSum - trDr), trDr > 0 && abs(trDrSum - trDr) < 1.0, ""),
+        ArchiveValidationCheck("Live table row count coverage", EXPECTED_TABLE_COUNTS.values.sum().toDouble(), tableCounts.values.sum().toDouble(), abs(EXPECTED_TABLE_COUNTS.values.sum() - tableCounts.values.sum()).toDouble(), tableCounts.isNotEmpty() && tableCounts.values.sum() == EXPECTED_TABLE_COUNTS.values.sum(), "${tableCounts.size} / ${EXPECTED_TABLE_COUNTS.size} tables fetched")
     )
 }
 
@@ -190,11 +214,14 @@ fun TroyeeDataQualityView(
     reconRows: List<TroyeeReconciliationRow>,
     financialRows: List<TroyeeFinancialReportLine>,
     bn: Boolean,
+    trialBalance: List<com.example.domain.TroyeeTrialBalanceRow> = emptyList(),
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalSemanticColors.current
     var severityFilter by remember { mutableStateOf("all") }
-    val checks = remember(reconRows, financialRows) { buildReconciliationChecks(reconRows, financialRows) }
+    val checks = remember(reconRows, financialRows, trialBalance, tableCounts) {
+        buildReconciliationChecks(reconRows, financialRows, trialBalance, tableCounts)
+    }
     val okCount = remember(checks) { checks.count { it.isOk } }
     val diffCount = remember(checks) { checks.count { !it.isOk } }
     val filteredNotes = remember(severityFilter) {

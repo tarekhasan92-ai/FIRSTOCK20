@@ -465,7 +465,21 @@ fun SupplierDuesScreen(
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
-                                        Text(sup.supplier, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                        val isDualRole = remember(sup.supplier) {
+                                            sup.supplier.equals("E Samprity BD LTD", ignoreCase = true) ||
+                                                com.example.data.local.LiveAccountingStore(context).loadSnapshot().dualRoleParties
+                                                    .any { it.partyName.equals(sup.supplier.trim(), ignoreCase = true) }
+                                        }
+                                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                            Text(sup.supplier, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                            if (isDualRole) {
+                                                com.example.ui.components.StatusPill(
+                                                    text = if (lang == com.example.i18n.AppLang.BN) "ডুয়াল-রোল" else "Dual-Role",
+                                                    containerColor = semantic.warningContainer,
+                                                    contentColor = semantic.warning
+                                                )
+                                            }
+                                        }
                                         Text(
                                             buildString {
                                                 append("${str(StrKey.purchases)}: ${Formatters.money(sup.purchaseTotal)} | ${str(StrKey.paid)}: ${Formatters.money(sup.paidTotal)}")

@@ -61,8 +61,11 @@ class SupabaseArchiveClient(
 
     private fun Request.Builder.withAuth(exactCount: Boolean = false): Request.Builder {
         val key = config.anonKey
+        val userJwt = SupabaseAuthSession.activeAccessTokenOrNull()
         header("apikey", key)
-        if (key.count { it == '.' } == 2) {
+        if (!userJwt.isNullOrBlank()) {
+            header("Authorization", "Bearer $userJwt")
+        } else if (key.count { it == '.' } == 2) {
             header("Authorization", "Bearer $key")
         }
         header("Accept", "application/json")
