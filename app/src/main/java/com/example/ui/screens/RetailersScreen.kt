@@ -93,6 +93,7 @@ import com.example.domain.RetailerLedgerEntry
 import com.example.domain.RetailerNavSection
 import com.example.domain.SaleHistoryRow
 import com.example.domain.SalesReturnHistoryRow
+import com.example.i18n.AppLang
 import com.example.i18n.LocalAppLang
 import com.example.i18n.StrKey
 import com.example.i18n.str
@@ -189,6 +190,7 @@ fun RetailersScreen(
 
     var search by remember { mutableStateOf("") }
     var dueOnly by remember { mutableStateOf(initialDueOnly || initialSection == RetailerNavSection.DUE_LIST) }
+    var missingContactOnly by remember { mutableStateOf(false) }
     var filterSalesmanId by remember { mutableStateOf<String?>(null) }
 
     // Add Retailer form
@@ -255,7 +257,7 @@ fun RetailersScreen(
 
     val pendingApprovalsCount = remember(approvals) { approvals.count { it.status == "pending" } }
 
-    val filtered = remember(retailers, search, dueOnly, filterSalesmanId) {
+    val filtered = remember(retailers, search, dueOnly, missingContactOnly, filterSalesmanId) {
         val q = search.trim().lowercase()
         retailers.filter { r ->
             val matchQ = q.isEmpty() || r.name.lowercase().contains(q) ||
@@ -263,9 +265,10 @@ fun RetailersScreen(
                 (r.address?.lowercase()?.contains(q) == true) ||
                 r.assignedSalesmen.any { it.salesmanName.lowercase().contains(q) || it.brandScope.lowercase().contains(q) }
             val matchDue = !dueOnly || r.due > 0.01
+            val matchMissingContact = !missingContactOnly || r.phone.isNullOrBlank()
             val matchSm = filterSalesmanId == null || r.salesmanId == filterSalesmanId ||
                 r.assignedSalesmen.any { it.salesmanId == filterSalesmanId }
-            matchQ && matchDue && matchSm
+            matchQ && matchDue && matchMissingContact && matchSm
         }
     }
 
@@ -741,16 +744,27 @@ fun RetailersScreen(
                     }
                 }
 
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    FilterChip(
-                        selected = dueOnly,
-                        onClick = { dueOnly = !dueOnly },
-                        label = { Text(str(StrKey.dueOnly)) }
-                    )
+                    FlowRow(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        FilterChip(
+                            selected = dueOnly,
+                            onClick = { dueOnly = !dueOnly },
+                            label = { Text(str(StrKey.dueOnly), maxLines = 1) }
+                        )
+                        FilterChip(
+                            selected = missingContactOnly,
+                            onClick = { missingContactOnly = !missingContactOnly },
+                            label = { Text(if (lang == AppLang.BN) "ফোন নেই" else "No Contact", maxLines = 1) },
+                            modifier = Modifier.testTag("retailer_missing_contact_chip")
+                        )
+                    }
                     if (user.canApproveRetailerTerms && salesmen.isNotEmpty()) {
                         val allSmLabel = str(StrKey.allSalesmen)
                         val filterItems = remember(salesmen) { listOf<UserEntity?>(null) + salesmen }
@@ -763,7 +777,7 @@ fun RetailersScreen(
                             itemSubLabel = { it?.phone },
                             isSelected = { it?.id == filterSalesmanId },
                             onSelect = { filterSalesmanId = it?.id },
-                            modifier = Modifier.weight(1f).testTag("retailer_filter_salesman_dropdown")
+                            modifier = Modifier.fillMaxWidth().testTag("retailer_filter_salesman_dropdown")
                         )
                     }
                 }

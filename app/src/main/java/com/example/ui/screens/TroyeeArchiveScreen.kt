@@ -1,17 +1,21 @@
 package com.example.ui.screens
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -22,8 +26,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudOff
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.PhoneDisabled
+import androidx.compose.material.icons.filled.Print
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -34,25 +43,32 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.data.remote.SupabaseArchiveClient
+import com.example.domain.ArchiveReceivableFilter
 import com.example.domain.ArchiveTab
+import com.example.domain.ArchiveVoucherType
+import com.example.domain.BulkVoucherImportLine
+import com.example.domain.FinancialStatementType
 import com.example.domain.TroyeeAccountGroupSummaryRow
+import com.example.domain.TroyeeAnalyticsBundle
 import com.example.domain.TroyeeCashBookRow
 import com.example.domain.TroyeeCompanyInfo
 import com.example.domain.TroyeeCustomerRow
@@ -72,25 +88,46 @@ import com.example.i18n.AppLang
 import com.example.i18n.LocalAppLang
 import com.example.i18n.StrKey
 import com.example.i18n.str
+import com.example.ui.components.ArchiveDateRangeFilterBar
 import com.example.ui.components.ArchiveInvoiceDetailDialog
+import com.example.ui.components.ArchiveSummaryMetric
+import com.example.ui.components.ArchiveSummaryTotalsCard
 import com.example.ui.components.ArchiveVoucherDetailDialog
+import com.example.ui.components.CustomerHistoryDrilldownDialog
 import com.example.ui.components.EmptyStateBanner
+import com.example.ui.components.FinancialStatementSelectorRow
 import com.example.ui.components.FirozaButtonShape
 import com.example.ui.components.FirozaCardShape
 import com.example.ui.components.FirozaFieldShape
+import com.example.ui.components.FormattedFinancialStatementCard
+import com.example.ui.components.OverviewReconciliationCheckCard
+import com.example.ui.components.ProductMovementDrilldownDialog
 import com.example.ui.components.ReconciliationMetricCard
 import com.example.ui.components.StatusPill
+import com.example.ui.components.SupplierHistoryDrilldownDialog
+import com.example.ui.components.TroyeeAnalyticsView
+import com.example.ui.components.TroyeeDataQualityView
+import com.example.ui.components.TroyeeTreasuryCard
+import com.example.ui.components.VoucherExcelImportDialog
 import com.example.ui.components.firozaFieldColors
 import com.example.ui.theme.LocalSemanticColors
 import com.example.util.Formatters
+import com.example.util.PrintAndExport
+import com.example.util.TroyeeExportHelper
+import com.example.util.TroyeeTabExport
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlin.math.abs
 
 @Composable
 fun TroyeeArchiveScreen(
     archiveClient: SupabaseArchiveClient = remember { SupabaseArchiveClient() },
-    onOpenSettings: () -> Unit = {}
+    busy: Boolean = false,
+    onBulkImportVouchersExcel: ((lines: List<BulkVoucherImportLine>, onDone: () -> Unit) -> Unit)? = null,
+    onOpenSettings: () -> Unit = {},
+    onShowToast: (String) -> Unit = {}
 ) {
+    val context = LocalContext.current
     val lang = LocalAppLang.current
     val bn = lang == AppLang.BN
     val semantic = LocalSemanticColors.current
@@ -99,6 +136,16 @@ fun TroyeeArchiveScreen(
     var activeTab by remember { mutableStateOf(ArchiveTab.OVERVIEW) }
     var searchQuery by remember { mutableStateOf("") }
     var ledgerModeGroupSummary by remember { mutableStateOf(false) }
+
+    // Filters
+    var showDateFilters by remember { mutableStateOf(false) }
+    var fromDate by remember { mutableStateOf("") }
+    var toDate by remember { mutableStateOf("") }
+    var voucherTypeFilter by remember { mutableStateOf(ArchiveVoucherType.ALL) }
+    var receivableFilter by remember { mutableStateOf(ArchiveReceivableFilter.ALL) }
+    var missingContactOnly by remember { mutableStateOf(false) }
+    var selectedStatement by remember { mutableStateOf(FinancialStatementType.BALANCE_SHEET) }
+    var showVoucherImportDialog by remember { mutableStateOf(false) }
 
     var loading by remember { mutableStateOf(false) }
     var loadingMore by remember { mutableStateOf(false) }
@@ -110,6 +157,8 @@ fun TroyeeArchiveScreen(
     var companyInfo by remember { mutableStateOf<TroyeeCompanyInfo?>(null) }
     var reconRows by remember { mutableStateOf<List<TroyeeReconciliationRow>>(emptyList()) }
     var financialRows by remember { mutableStateOf<List<TroyeeFinancialReportLine>>(emptyList()) }
+    var analyticsBundle by remember { mutableStateOf<TroyeeAnalyticsBundle?>(null) }
+    var validationCounts by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
     var salesInvoices by remember { mutableStateOf<List<TroyeeSalesInvoiceRow>>(emptyList()) }
     var purchaseInvoices by remember { mutableStateOf<List<TroyeePurchaseInvoiceRow>>(emptyList()) }
     var vouchers by remember { mutableStateOf<List<TroyeeVoucherRow>>(emptyList()) }
@@ -122,9 +171,10 @@ fun TroyeeArchiveScreen(
     var ledgers by remember { mutableStateOf<List<TroyeeLedgerRow>>(emptyList()) }
     var groupSummaries by remember { mutableStateOf<List<TroyeeAccountGroupSummaryRow>>(emptyList()) }
 
-    // Drill-down dialogs
+    // Invoice & Voucher drill-down dialogs
     var invoiceDialogTitle by remember { mutableStateOf<String?>(null) }
     var invoiceDialogSub by remember { mutableStateOf("") }
+    var invoiceDialogVoucherId by remember { mutableStateOf<String?>(null) }
     var invoiceDialogLoading by remember { mutableStateOf(false) }
     var invoiceDialogError by remember { mutableStateOf<String?>(null) }
     var invoiceDialogItems by remember { mutableStateOf<List<TroyeeInvoiceItemRow>>(emptyList()) }
@@ -135,11 +185,121 @@ fun TroyeeArchiveScreen(
     var voucherDialogError by remember { mutableStateOf<String?>(null) }
     var voucherDialogLines by remember { mutableStateOf<List<TroyeeVoucherLineRow>>(emptyList()) }
 
+    // Cross-entity drill-downs
+    var custDrillName by remember { mutableStateOf<String?>(null) }
+    var custDrillSub by remember { mutableStateOf("") }
+    var custDrillLoading by remember { mutableStateOf(false) }
+    var custDrillError by remember { mutableStateOf<String?>(null) }
+    var custDrillSales by remember { mutableStateOf<List<TroyeeSalesInvoiceRow>>(emptyList()) }
+    var custDrillReceivables by remember { mutableStateOf<List<TroyeeReceivableRow>>(emptyList()) }
+
+    var supDrillName by remember { mutableStateOf<String?>(null) }
+    var supDrillSub by remember { mutableStateOf("") }
+    var supDrillLoading by remember { mutableStateOf(false) }
+    var supDrillError by remember { mutableStateOf<String?>(null) }
+    var supDrillPurchases by remember { mutableStateOf<List<TroyeePurchaseInvoiceRow>>(emptyList()) }
+    var supDrillSales by remember { mutableStateOf<List<TroyeeSalesInvoiceRow>>(emptyList()) }
+
+    var prodDrillName by remember { mutableStateOf<String?>(null) }
+    var prodDrillSub by remember { mutableStateOf("") }
+    var prodDrillLoading by remember { mutableStateOf(false) }
+    var prodDrillError by remember { mutableStateOf<String?>(null) }
+    var prodDrillSales by remember { mutableStateOf<List<TroyeeInvoiceItemRow>>(emptyList()) }
+    var prodDrillPurchases by remember { mutableStateOf<List<TroyeeInvoiceItemRow>>(emptyList()) }
+
+    fun openVoucherDialogById(voucherId: String, fallbackTitle: String = "Voucher", fallbackSub: String = "-") {
+        voucherDialogTitle = fallbackTitle
+        voucherDialogSub = fallbackSub
+        voucherDialogLoading = true
+        voucherDialogError = null
+        voucherDialogLines = emptyList()
+        scope.launch {
+            try {
+                val hdr = archiveClient.fetchVoucherById(voucherId)
+                if (hdr != null) {
+                    voucherDialogTitle = "${hdr.voucherType} #${hdr.voucherNo}"
+                    voucherDialogSub = hdr.voucherDate ?: fallbackSub
+                }
+                voucherDialogLines = archiveClient.fetchVoucherLines(voucherId)
+            } catch (e: Exception) {
+                voucherDialogError = e.message
+            } finally {
+                voucherDialogLoading = false
+            }
+        }
+    }
+
+    fun openSalesInvoiceDetail(inv: TroyeeSalesInvoiceRow) {
+        invoiceDialogTitle = "#${inv.invoiceNo}"
+        invoiceDialogSub = "${inv.partyName} · ${inv.invoiceDate ?: "-"}"
+        invoiceDialogVoucherId = inv.voucherId
+        invoiceDialogLoading = true
+        invoiceDialogError = null
+        invoiceDialogItems = emptyList()
+        scope.launch {
+            try {
+                invoiceDialogItems = archiveClient.fetchSalesInvoiceItems(inv.id)
+            } catch (e: Exception) {
+                invoiceDialogError = e.message
+            } finally {
+                invoiceDialogLoading = false
+            }
+        }
+    }
+
+    fun openPurchaseInvoiceDetail(inv: TroyeePurchaseInvoiceRow) {
+        invoiceDialogTitle = "#${inv.invoiceNo}"
+        invoiceDialogSub = "${inv.partyName} · ${inv.invoiceDate ?: "-"}"
+        invoiceDialogVoucherId = inv.voucherId
+        invoiceDialogLoading = true
+        invoiceDialogError = null
+        invoiceDialogItems = emptyList()
+        scope.launch {
+            try {
+                invoiceDialogItems = archiveClient.fetchPurchaseInvoiceItems(inv.id)
+            } catch (e: Exception) {
+                invoiceDialogError = e.message
+            } finally {
+                invoiceDialogLoading = false
+            }
+        }
+    }
+
+    val currentExportPayload = remember(
+        activeTab, ledgerModeGroupSummary, selectedStatement,
+        reconRows, financialRows, salesInvoices, purchaseInvoices, vouchers,
+        receivables, cashBook, stockSummary, customers, suppliers, trialBalance,
+        ledgers, groupSummaries
+    ) {
+        TroyeeTabExport.buildPayload(
+            activeTab, ledgerModeGroupSummary, selectedStatement,
+            reconRows, financialRows, salesInvoices, purchaseInvoices, vouchers,
+            receivables, cashBook, stockSummary, customers, suppliers, trialBalance,
+            ledgers, groupSummaries
+        )
+    }
+
+    val exportCsvLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv")
+    ) { uri ->
+        val payload = currentExportPayload
+        if (uri != null && payload != null) {
+            val bytes = PrintAndExport.buildCsvBytes(payload.headers, payload.rows)
+            PrintAndExport.writeBytesToUri(context, uri, bytes)
+            onShowToast(if (bn) "CSV এক্সপোর্ট সম্পন্ন: ${payload.fileName}" else "CSV exported: ${payload.fileName}")
+        }
+    }
+
     val hasSearchBar = activeTab in setOf(
         ArchiveTab.SALES, ArchiveTab.PURCHASES, ArchiveTab.VOUCHERS,
         ArchiveTab.RECEIVABLES, ArchiveTab.CASH_BOOK, ArchiveTab.STOCK_SUMMARY,
         ArchiveTab.CUSTOMERS, ArchiveTab.SUPPLIERS, ArchiveTab.LEDGERS
     )
+    val supportsDateRange = activeTab in setOf(
+        ArchiveTab.SALES, ArchiveTab.PURCHASES, ArchiveTab.VOUCHERS,
+        ArchiveTab.RECEIVABLES, ArchiveTab.CASH_BOOK
+    )
+    val dateFilterActive = fromDate.isNotBlank() || toDate.isNotBlank()
 
     suspend fun loadTabData(reset: Boolean) {
         if (!archiveClient.isConfigured) {
@@ -163,35 +323,49 @@ fun TroyeeArchiveScreen(
                     companyInfo = c
                     reconRows = rec
                     financialRows = fin
+                    if (trialBalance.isEmpty()) trialBalance = archiveClient.fetchTrialBalance()
                     totalCount = rec.size
+                }
+                ArchiveTab.ANALYTICS -> {
+                    if (financialRows.isEmpty()) financialRows = archiveClient.fetchFinancialReports()
+                    if (trialBalance.isEmpty()) trialBalance = archiveClient.fetchTrialBalance()
+                    analyticsBundle = archiveClient.fetchAnalyticsBundle()
+                    totalCount = analyticsBundle?.monthlyTrends?.size ?: 0
+                }
+                ArchiveTab.VALIDATION -> {
+                    val (_, rec, fin) = archiveClient.fetchOverview()
+                    reconRows = rec
+                    financialRows = fin
+                    validationCounts = archiveClient.fetchValidationTableCounts()
+                    totalCount = validationCounts.size
                 }
                 ArchiveTab.SALES -> {
                     val off = if (reset) 0 else salesInvoices.size
-                    val page = archiveClient.fetchSalesInvoices(searchQuery, off, 50)
+                    val page = archiveClient.fetchSalesInvoices(searchQuery, off, 50, fromDate, toDate)
                     salesInvoices = if (reset) page.items else salesInvoices + page.items
                     totalCount = page.totalCount
                 }
                 ArchiveTab.PURCHASES -> {
                     val off = if (reset) 0 else purchaseInvoices.size
-                    val page = archiveClient.fetchPurchaseInvoices(searchQuery, off, 50)
+                    val page = archiveClient.fetchPurchaseInvoices(searchQuery, off, 50, fromDate, toDate)
                     purchaseInvoices = if (reset) page.items else purchaseInvoices + page.items
                     totalCount = page.totalCount
                 }
                 ArchiveTab.VOUCHERS -> {
                     val off = if (reset) 0 else vouchers.size
-                    val page = archiveClient.fetchVouchers(searchQuery, off, 50)
+                    val page = archiveClient.fetchVouchers(searchQuery, off, 50, fromDate, toDate, voucherTypeFilter)
                     vouchers = if (reset) page.items else vouchers + page.items
                     totalCount = page.totalCount
                 }
                 ArchiveTab.RECEIVABLES -> {
                     val off = if (reset) 0 else receivables.size
-                    val page = archiveClient.fetchReceivables(searchQuery, off, 50)
+                    val page = archiveClient.fetchReceivables(searchQuery, off, 50, fromDate, toDate, receivableFilter)
                     receivables = if (reset) page.items else receivables + page.items
                     totalCount = page.totalCount
                 }
                 ArchiveTab.CASH_BOOK -> {
                     val off = if (reset) 0 else cashBook.size
-                    val page = archiveClient.fetchCashBook(searchQuery, off, 50)
+                    val page = archiveClient.fetchCashBook(searchQuery, off, 50, fromDate, toDate)
                     cashBook = if (reset) page.items else cashBook + page.items
                     totalCount = page.totalCount
                 }
@@ -203,7 +377,7 @@ fun TroyeeArchiveScreen(
                 }
                 ArchiveTab.CUSTOMERS -> {
                     val off = if (reset) 0 else customers.size
-                    val page = archiveClient.fetchCustomers(searchQuery, off, 80)
+                    val page = archiveClient.fetchCustomers(searchQuery, off, 80, missingContactOnly)
                     customers = if (reset) page.items else customers + page.items
                     totalCount = page.totalCount
                 }
@@ -244,13 +418,18 @@ fun TroyeeArchiveScreen(
         }
     }
 
-    LaunchedEffect(activeTab, searchQuery, ledgerModeGroupSummary, reloadNonce) {
+    LaunchedEffect(
+        activeTab, searchQuery, ledgerModeGroupSummary, fromDate, toDate,
+        voucherTypeFilter, receivableFilter, missingContactOnly, reloadNonce
+    ) {
         if (searchQuery.isNotBlank()) delay(300L)
         loadTabData(reset = true)
     }
 
     val loadedCount = when (activeTab) {
         ArchiveTab.OVERVIEW -> reconRows.size
+        ArchiveTab.ANALYTICS -> if (analyticsBundle != null) 1 else 0
+        ArchiveTab.VALIDATION -> if (validationCounts.isNotEmpty() || reconRows.isNotEmpty()) 1 else 0
         ArchiveTab.SALES -> salesInvoices.size
         ArchiveTab.PURCHASES -> purchaseInvoices.size
         ArchiveTab.VOUCHERS -> vouchers.size
@@ -260,7 +439,7 @@ fun TroyeeArchiveScreen(
         ArchiveTab.CUSTOMERS -> customers.size
         ArchiveTab.SUPPLIERS -> suppliers.size
         ArchiveTab.TRIAL_BALANCE -> trialBalance.size
-        ArchiveTab.FINANCIALS -> financialRows.size
+        ArchiveTab.FINANCIALS -> financialRows.count { it.reportName == selectedStatement.dbName }
         ArchiveTab.LEDGERS -> if (ledgerModeGroupSummary) groupSummaries.size else ledgers.size
     }
     val canLoadMore = loadedCount in 1 until totalCount && activeTab in setOf(
@@ -274,17 +453,19 @@ fun TroyeeArchiveScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Column(modifier = Modifier.widthIn(max = 1120.dp).fillMaxSize()) {
-            // Header strip
+            // Header strip with Export CSV, Print PDF, Voucher Excel & Refresh
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
                     Text(
                         text = if (bn) "ট্রয়ী ২.৪ সুপাবেজ আর্কাইভ" else "Troyee 2.4 Supabase Archive",
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
                         text = companyInfo?.let { "${it.name}${it.address?.let { a -> " • $a" } ?: ""}" }
@@ -294,6 +475,38 @@ fun TroyeeArchiveScreen(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
+                }
+                if (currentExportPayload != null && currentExportPayload.rows.isNotEmpty()) {
+                    IconButton(
+                        onClick = { exportCsvLauncher.launch(currentExportPayload.fileName) },
+                        modifier = Modifier.testTag("archive_export_csv_btn")
+                    ) {
+                        Icon(Icons.Default.Download, contentDescription = if (bn) "CSV এক্সপোর্ট" else "Export CSV")
+                    }
+                    IconButton(
+                        onClick = {
+                            TroyeeExportHelper.printTableReport(
+                                context = context,
+                                company = companyInfo,
+                                title = currentExportPayload.title,
+                                subtitle = if (bn) "মোট রেকর্ড: ${currentExportPayload.rows.size}" else "Rows: ${currentExportPayload.rows.size}",
+                                headers = currentExportPayload.headers,
+                                rows = currentExportPayload.rows,
+                                numericColumnIndexes = currentExportPayload.numericCols
+                            )
+                        },
+                        modifier = Modifier.testTag("archive_print_pdf_btn")
+                    ) {
+                        Icon(Icons.Default.Print, contentDescription = if (bn) "PDF / প্রিন্ট" else "Print / PDF")
+                    }
+                }
+                if (onBulkImportVouchersExcel != null) {
+                    IconButton(
+                        onClick = { showVoucherImportDialog = true },
+                        modifier = Modifier.testTag("archive_voucher_excel_btn")
+                    ) {
+                        Icon(Icons.Default.UploadFile, contentDescription = if (bn) "ভাউচার এক্সেল ইমপোর্ট" else "Import Voucher Excel")
+                    }
                 }
                 IconButton(
                     onClick = { reloadNonce++ },
@@ -305,7 +518,7 @@ fun TroyeeArchiveScreen(
 
             // Scrollable tab chips
             Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 6.dp),
+                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(vertical = 4.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 ArchiveTab.entries.forEach { tab ->
@@ -319,6 +532,62 @@ fun TroyeeArchiveScreen(
                         },
                         label = { Text(if (bn) tab.bnLabel else tab.enLabel, maxLines = 1) },
                         modifier = Modifier.testTag("archive_tab_${tab.name.lowercase()}")
+                    )
+                }
+            }
+
+            if (activeTab == ArchiveTab.FINANCIALS) {
+                FinancialStatementSelectorRow(
+                    selected = selectedStatement,
+                    onSelect = { selectedStatement = it },
+                    bn = bn,
+                    modifier = Modifier.padding(bottom = 6.dp)
+                )
+            }
+
+            if (activeTab == ArchiveTab.VOUCHERS) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ArchiveVoucherType.entries.forEach { vt ->
+                        FilterChip(
+                            selected = voucherTypeFilter == vt,
+                            onClick = { voucherTypeFilter = vt },
+                            label = { Text(if (bn) vt.bnLabel else vt.enLabel, maxLines = 1) },
+                            modifier = Modifier.testTag("archive_vtype_${vt.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+
+            if (activeTab == ArchiveTab.RECEIVABLES) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    ArchiveReceivableFilter.entries.forEach { rf ->
+                        FilterChip(
+                            selected = receivableFilter == rf,
+                            onClick = { receivableFilter = rf },
+                            label = { Text(if (bn) rf.bnLabel else rf.enLabel, maxLines = 1) },
+                            modifier = Modifier.testTag("archive_rec_filter_${rf.name.lowercase()}")
+                        )
+                    }
+                }
+            }
+
+            if (activeTab == ArchiveTab.CUSTOMERS) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    FilterChip(
+                        selected = missingContactOnly,
+                        onClick = { missingContactOnly = !missingContactOnly },
+                        leadingIcon = { Icon(Icons.Default.PhoneDisabled, contentDescription = null, modifier = Modifier.size(16.dp)) },
+                        label = { Text(if (bn) "ফোন/কন্টাক্ট নেই" else "Missing Contact", maxLines = 1) },
+                        modifier = Modifier.testTag("archive_missing_contact_chip")
                     )
                 }
             }
@@ -342,26 +611,59 @@ fun TroyeeArchiveScreen(
             }
 
             if (hasSearchBar) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    singleLine = true,
-                    shape = FirozaFieldShape,
-                    colors = firozaFieldColors(),
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-                    label = {
-                        Text(if (bn) "নাম, ভাউচার, বিল বা ইনভয়েস খুঁজুন" else "Search name, invoice, bill or voucher")
-                    },
-                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp).testTag("archive_search_input")
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 6.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    OutlinedTextField(
+                        value = searchQuery,
+                        onValueChange = { searchQuery = it },
+                        singleLine = true,
+                        shape = FirozaFieldShape,
+                        colors = firozaFieldColors(),
+                        leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
+                        label = { Text(if (bn) "নাম, ভাউচার, বিল বা ইনভয়েস খুঁজুন" else "Search name, invoice, bill or voucher") },
+                        modifier = Modifier.weight(1f).testTag("archive_search_input")
+                    )
+                    if (supportsDateRange) {
+                        FilterChip(
+                            selected = showDateFilters || dateFilterActive,
+                            onClick = { showDateFilters = !showDateFilters },
+                            leadingIcon = { Icon(Icons.Default.DateRange, contentDescription = null, modifier = Modifier.size(18.dp)) },
+                            label = {
+                                Text(
+                                    if (dateFilterActive) (if (bn) "তারিখ চালু" else "Date On")
+                                    else (if (bn) "তারিখ" else "Date"),
+                                    maxLines = 1
+                                )
+                            },
+                            modifier = Modifier.heightIn(min = 48.dp).testTag("archive_date_filter_toggle")
+                        )
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = supportsDateRange && showDateFilters) {
+                ArchiveDateRangeFilterBar(
+                    fromDate = fromDate,
+                    toDate = toDate,
+                    onFromChange = { fromDate = it },
+                    onToChange = { toDate = it },
+                    onClear = { fromDate = ""; toDate = "" },
+                    bn = bn,
+                    modifier = Modifier.padding(bottom = 6.dp)
                 )
             }
 
-            if (archiveClient.isConfigured && !loading && errorMsg == null && totalCount > 0) {
+            if (archiveClient.isConfigured && !loading && errorMsg == null && totalCount > 0 &&
+                activeTab !in setOf(ArchiveTab.FINANCIALS, ArchiveTab.ANALYTICS, ArchiveTab.VALIDATION)
+            ) {
                 Text(
                     text = if (bn) "দেখানো হচ্ছে $loadedCount / $totalCount টি রেকর্ড" else "Showing $loadedCount of $totalCount records",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(bottom = 6.dp)
+                    modifier = Modifier.padding(bottom = 4.dp)
                 )
             }
 
@@ -403,9 +705,7 @@ fun TroyeeArchiveScreen(
                     }
                 }
                 loadedCount == 0 -> {
-                    EmptyStateBanner(
-                        message = if (bn) "কোনো রেকর্ড পাওয়া যায়নি।" else "No records found."
-                    )
+                    EmptyStateBanner(message = if (bn) "কোনো রেকর্ড পাওয়া যায়নি।" else "No records found.")
                 }
                 else -> {
                     LazyColumn(
@@ -415,6 +715,12 @@ fun TroyeeArchiveScreen(
                     ) {
                         when (activeTab) {
                             ArchiveTab.OVERVIEW -> {
+                                item(key = "overview_recon_check") {
+                                    OverviewReconciliationCheckCard(reconRows = reconRows, financialRows = financialRows, bn = bn)
+                                }
+                                item(key = "overview_treasury") {
+                                    TroyeeTreasuryCard(trialBalance = trialBalance, financialRows = financialRows, bn = bn)
+                                }
                                 items(reconRows, key = { it.metric }) { row ->
                                     ReconciliationMetricCard(row, bn)
                                 }
@@ -438,62 +744,110 @@ fun TroyeeArchiveScreen(
                                     }
                                 }
                             }
+                            ArchiveTab.ANALYTICS -> {
+                                analyticsBundle?.let { bundle ->
+                                    item(key = "analytics_body") {
+                                        TroyeeAnalyticsView(
+                                            analytics = bundle,
+                                            trialBalance = trialBalance,
+                                            financialRows = financialRows,
+                                            bn = bn
+                                        )
+                                    }
+                                }
+                            }
+                            ArchiveTab.VALIDATION -> {
+                                item(key = "validation_body") {
+                                    TroyeeDataQualityView(
+                                        tableCounts = validationCounts,
+                                        reconRows = reconRows,
+                                        financialRows = financialRows,
+                                        bn = bn
+                                    )
+                                }
+                            }
                             ArchiveTab.SALES -> {
+                                item(key = "sales_summary") {
+                                    val netSum = salesInvoices.sumOf { it.totalAmount }
+                                    val lessSum = salesInvoices.sumOf { it.otherLessAmount }
+                                    val vatSum = salesInvoices.sumOf { it.vatAmount }
+                                    val bonusSum = salesInvoices.sumOf { it.bonusQty }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "লোডকৃত বিক্রয় সারাংশ (${salesInvoices.size} ইনভয়েস)" else "Loaded Sales Summary (${salesInvoices.size} invoices)",
+                                        subtitle = if (bn) "মোট ম্যাচিং রেকর্ড: $totalCount" else "Total matching records: $totalCount",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric(if (bn) "মোট বিক্রয়" else "Total", Formatters.money(netSum), MaterialTheme.colorScheme.primary),
+                                            ArchiveSummaryMetric(if (bn) "অন্যান্য ছাড়" else "Other Less", Formatters.money(lessSum), semantic.warning),
+                                            ArchiveSummaryMetric("VAT", Formatters.money(vatSum)),
+                                            ArchiveSummaryMetric(if (bn) "বোনাস" else "Bonus", "$bonusSum pcs")
+                                        )
+                                    )
+                                }
                                 items(salesInvoices, key = { it.id }) { inv ->
+                                    val badges = buildList {
+                                        if (inv.customerId == null) {
+                                            add(
+                                                (if (inv.partyName.equals("Cash", ignoreCase = true)) {
+                                                    if (bn) "ক্যাশ সেল" else "Cash Sale"
+                                                } else {
+                                                    if (bn) "সাপ্লায়ার সেলস পার্টি" else "Supplier Party"
+                                                }) to true
+                                            )
+                                        }
+                                        add((if (bn) "আইটেম দেখুন" else "Tap for items") to false)
+                                    }
                                     ArchiveRowCard(
                                         title = inv.partyName,
                                         subtitle = "#${inv.invoiceNo} · ${inv.invoiceDate ?: "-"} · ${inv.totalQty} pcs" +
-                                            (if (inv.bonusQty > 0) " (+${inv.bonusQty} bonus)" else ""),
+                                            (if (inv.bonusQty > 0) " (+${inv.bonusQty} bonus)" else "") +
+                                            (if (inv.otherLessAmount > 0.0) " · Less ${Formatters.money(inv.otherLessAmount)}" else ""),
                                         amountText = Formatters.money(inv.totalAmount),
                                         amountColor = MaterialTheme.colorScheme.primary,
-                                        badge = if (bn) "আইটেম দেখুন" else "Tap for items",
-                                        onClick = {
-                                            invoiceDialogTitle = "#${inv.invoiceNo}"
-                                            invoiceDialogSub = "${inv.partyName} · ${inv.invoiceDate ?: "-"}"
-                                            invoiceDialogLoading = true
-                                            invoiceDialogError = null
-                                            invoiceDialogItems = emptyList()
-                                            scope.launch {
-                                                try {
-                                                    invoiceDialogItems = archiveClient.fetchSalesInvoiceItems(inv.id)
-                                                } catch (e: Exception) {
-                                                    invoiceDialogError = e.message
-                                                } finally {
-                                                    invoiceDialogLoading = false
-                                                }
-                                            }
-                                        }
+                                        badges = badges,
+                                        onClick = { openSalesInvoiceDetail(inv) }
                                     )
                                 }
                             }
                             ArchiveTab.PURCHASES -> {
+                                item(key = "purchase_summary") {
+                                    val netSum = purchaseInvoices.sumOf { it.totalAmount }
+                                    val lessSum = purchaseInvoices.sumOf { it.otherLessAmount }
+                                    val qtySum = purchaseInvoices.sumOf { it.totalQty }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "লোডকৃত ক্রয় সারাংশ (${purchaseInvoices.size} ইনভয়েস)" else "Loaded Purchase Summary (${purchaseInvoices.size} invoices)",
+                                        subtitle = if (bn) "মোট ম্যাচিং রেকর্ড: $totalCount" else "Total matching records: $totalCount",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric(if (bn) "মোট ক্রয়" else "Total", Formatters.money(netSum), semantic.warning),
+                                            ArchiveSummaryMetric(if (bn) "অন্যান্য ছাড়" else "Other Less", Formatters.money(lessSum)),
+                                            ArchiveSummaryMetric(if (bn) "পরিমাণ" else "Qty", "$qtySum pcs")
+                                        )
+                                    )
+                                }
                                 items(purchaseInvoices, key = { it.id }) { inv ->
                                     ArchiveRowCard(
                                         title = inv.partyName,
-                                        subtitle = "#${inv.invoiceNo} · ${inv.invoiceDate ?: "-"} · ${inv.totalQty} pcs",
+                                        subtitle = "#${inv.invoiceNo} · ${inv.invoiceDate ?: "-"} · ${inv.totalQty} pcs" +
+                                            (if (inv.otherLessAmount > 0.0) " · Less ${Formatters.money(inv.otherLessAmount)}" else ""),
                                         amountText = Formatters.money(inv.totalAmount),
                                         amountColor = semantic.warning,
                                         badge = if (bn) "আইটেম দেখুন" else "Tap for items",
-                                        onClick = {
-                                            invoiceDialogTitle = "#${inv.invoiceNo}"
-                                            invoiceDialogSub = "${inv.partyName} · ${inv.invoiceDate ?: "-"}"
-                                            invoiceDialogLoading = true
-                                            invoiceDialogError = null
-                                            invoiceDialogItems = emptyList()
-                                            scope.launch {
-                                                try {
-                                                    invoiceDialogItems = archiveClient.fetchPurchaseInvoiceItems(inv.id)
-                                                } catch (e: Exception) {
-                                                    invoiceDialogError = e.message
-                                                } finally {
-                                                    invoiceDialogLoading = false
-                                                }
-                                            }
-                                        }
+                                        onClick = { openPurchaseInvoiceDetail(inv) }
                                     )
                                 }
                             }
                             ArchiveTab.VOUCHERS -> {
+                                item(key = "voucher_summary") {
+                                    val sumAmt = vouchers.sumOf { it.totalAmount }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "ভাউচার সারাংশ (${voucherTypeFilter.bnLabel})" else "Vouchers (${voucherTypeFilter.enLabel})",
+                                        subtitle = if (bn) "লোডকৃত: ${vouchers.size} / মোট ম্যাচিং: $totalCount" else "Loaded: ${vouchers.size} / Matching: $totalCount",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric(if (bn) "মোট মূল্য (লোডকৃত)" else "Loaded Total", Formatters.money(sumAmt), MaterialTheme.colorScheme.primary)
+                                        ),
+                                        badgeLabel = if (bn) "ডাবল-এন্ট্রি" else "Balanced",
+                                        badgeOk = true
+                                    )
+                                }
                                 items(vouchers, key = { it.id }) { v ->
                                     ArchiveRowCard(
                                         title = "${v.voucherType} #${v.voucherNo}",
@@ -501,44 +855,63 @@ fun TroyeeArchiveScreen(
                                         amountText = Formatters.money(v.totalAmount),
                                         amountColor = MaterialTheme.colorScheme.primary,
                                         badge = v.reportSection,
-                                        onClick = {
-                                            voucherDialogTitle = "${v.voucherType} #${v.voucherNo}"
-                                            voucherDialogSub = v.voucherDate ?: "-"
-                                            voucherDialogLoading = true
-                                            voucherDialogError = null
-                                            voucherDialogLines = emptyList()
-                                            scope.launch {
-                                                try {
-                                                    voucherDialogLines = archiveClient.fetchVoucherLines(v.id)
-                                                } catch (e: Exception) {
-                                                    voucherDialogError = e.message
-                                                } finally {
-                                                    voucherDialogLoading = false
-                                                }
-                                            }
-                                        }
+                                        onClick = { openVoucherDialogById(v.id, "${v.voucherType} #${v.voucherNo}", v.voucherDate ?: "-") }
                                     )
                                 }
                             }
                             ArchiveTab.RECEIVABLES -> {
+                                item(key = "receivables_summary") {
+                                    val drSum = receivables.sumOf { it.debit }
+                                    val crSum = receivables.sumOf { it.credit }
+                                    val overdueCnt = receivables.count { (it.overdueDays ?: 0) > 0 }
+                                    val sentinelCnt = receivables.count { it.receiptDateWasSentinel }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "পাওনা খতিয়ান সারাংশ (${receivableFilter.bnLabel})" else "Receivables (${receivableFilter.enLabel})",
+                                        subtitle = if (bn) "লোডকৃত: ${receivables.size} / মোট ম্যাচিং: $totalCount" else "Loaded: ${receivables.size} / Matching: $totalCount",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric("Dr", Formatters.money(drSum), MaterialTheme.colorScheme.error),
+                                            ArchiveSummaryMetric("Cr", Formatters.money(crSum), semantic.success),
+                                            ArchiveSummaryMetric(if (bn) "ওভারডিউ" else "Overdue", "$overdueCnt", semantic.warning),
+                                            ArchiveSummaryMetric(if (bn) "রিসিপ্ট ডেট নেই" else "No Rcpt Date", "$sentinelCnt")
+                                        )
+                                    )
+                                }
                                 items(receivables, key = { it.id }) { r ->
                                     val amt = if (r.debit > 0.0) "Dr ${Formatters.money(r.debit)}" else "Cr ${Formatters.money(r.credit)}"
                                     val col = if (r.debit > 0.0) MaterialTheme.colorScheme.error else semantic.success
+                                    val badges = buildList {
+                                        r.balanceAmount?.let { add("${Formatters.money(it)} ${r.balanceType ?: ""}".trim() to false) }
+                                        if ((r.overdueDays ?: 0) > 0) add("${r.overdueDays}d overdue" to true)
+                                        if (r.receiptDateWasSentinel) add((if (bn) "রিসিপ্ট ডেট নেই" else "No receipt date") to true)
+                                    }
                                     ArchiveRowCard(
                                         title = r.partyName,
                                         subtitle = listOfNotNull(
                                             r.billDate,
                                             r.billNo?.let { "Bill #$it" },
                                             r.voucherNo?.let { "V #$it" },
-                                            r.overdueDays?.let { "${it}d" }
+                                            r.dueDate?.let { "Due: $it" }
                                         ).joinToString(" · "),
                                         amountText = amt,
                                         amountColor = col,
-                                        badge = r.balanceAmount?.let { "${Formatters.money(it)} ${r.balanceType ?: ""}".trim() }
+                                        badges = badges
                                     )
                                 }
                             }
                             ArchiveTab.CASH_BOOK -> {
+                                item(key = "cashbook_summary") {
+                                    val drSum = cashBook.sumOf { it.debit }
+                                    val crSum = cashBook.sumOf { it.credit }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "ক্যাশ বুক সারাংশ (লোডকৃত ${cashBook.size})" else "Cash Book (Loaded ${cashBook.size})",
+                                        subtitle = if (bn) "মোট ম্যাচিং রেকর্ড: $totalCount" else "Total matching records: $totalCount",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric(if (bn) "প্রাপ্তি (Dr)" else "In (Dr)", Formatters.money(drSum), semantic.success),
+                                            ArchiveSummaryMetric(if (bn) "পরিশোধ (Cr)" else "Out (Cr)", Formatters.money(crSum), MaterialTheme.colorScheme.error),
+                                            ArchiveSummaryMetric(if (bn) "নিট" else "Net", Formatters.money(drSum - crSum), MaterialTheme.colorScheme.primary)
+                                        )
+                                    )
+                                }
                                 items(cashBook, key = { it.id }) { c ->
                                     val isIn = c.debit > 0.0
                                     ArchiveRowCard(
@@ -546,31 +919,105 @@ fun TroyeeArchiveScreen(
                                         subtitle = listOfNotNull(c.entryDate, c.voucherType, c.voucherNo?.let { "#$it" }).joinToString(" · "),
                                         amountText = "${if (isIn) "Dr " else "Cr "}${Formatters.money(if (isIn) c.debit else c.credit)}",
                                         amountColor = if (isIn) semantic.success else MaterialTheme.colorScheme.error,
-                                        badge = c.accountName
+                                        badge = if (!c.voucherId.isNullOrBlank()) (if (bn) "ভাউচার দেখুন" else "Tap for voucher") else c.accountName,
+                                        onClick = c.voucherId?.takeIf { it.isNotBlank() }?.let { vid ->
+                                            { openVoucherDialogById(vid, "${c.voucherType ?: "Voucher"} #${c.voucherNo ?: ""}", c.entryDate ?: "-") }
+                                        }
                                     )
                                 }
                             }
                             ArchiveTab.STOCK_SUMMARY -> {
+                                item(key = "stock_summary_card") {
+                                    val qtySum = stockSummary.sumOf { it.closingQty }
+                                    val valSum = stockSummary.sumOf { it.closingValue }
+                                    val inStockCnt = stockSummary.count { it.closingQty > 0 }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "স্টক সামারি (${stockSummary.size} পণ্য)" else "Stock Summary (${stockSummary.size} products)",
+                                        subtitle = if (bn) "পিরিয়ড: ২০২৫-০৭-০১ (ওপেনিং ০) · ইন স্টক: $inStockCnt" else "Period: 2025-07-01 (Opening 0) · In stock: $inStockCnt",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric(if (bn) "ক্লোজিং পরিমাণ" else "Closing Qty", "$qtySum pcs"),
+                                            ArchiveSummaryMetric(if (bn) "ক্লোজিং মূল্য" else "Closing Value", Formatters.money(valSum), MaterialTheme.colorScheme.primary)
+                                        )
+                                    )
+                                }
                                 items(stockSummary, key = { it.id }) { s ->
                                     ArchiveRowCard(
                                         title = s.productName,
                                         subtitle = "${s.productGroup ?: "-"} · Op: ${s.openingQty} | In: ${s.inwardQty} | Out: ${s.outwardQty} | Cl: ${s.closingQty} ${s.unit ?: "pcs"}",
                                         amountText = Formatters.money(s.closingValue),
                                         amountColor = if (s.closingQty > 0) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        badge = if (s.closingRate > 0.0) "Rate: ${Formatters.money(s.closingRate)}" else null
+                                        badges = buildList {
+                                            if (s.closingRate > 0.0) add("Rate: ${Formatters.money(s.closingRate)}" to false)
+                                            add((if (bn) "মুভমেন্ট দেখুন" else "Tap for history") to false)
+                                        },
+                                        onClick = {
+                                            prodDrillName = s.productName
+                                            prodDrillSub = "In: ${s.inwardQty} | Out: ${s.outwardQty} | Closing: ${s.closingQty} ${s.unit ?: "pcs"}"
+                                            prodDrillLoading = true
+                                            prodDrillError = null
+                                            prodDrillSales = emptyList()
+                                            prodDrillPurchases = emptyList()
+                                            scope.launch {
+                                                try {
+                                                    prodDrillSales = archiveClient.fetchProductSalesMovement(s.productName)
+                                                    prodDrillPurchases = archiveClient.fetchProductPurchaseMovement(s.productName)
+                                                } catch (e: Exception) {
+                                                    prodDrillError = e.message
+                                                } finally {
+                                                    prodDrillLoading = false
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
                             ArchiveTab.CUSTOMERS -> {
+                                item(key = "customers_summary") {
+                                    val drSum = customers.sumOf { it.closingDebit }
+                                    val crSum = customers.sumOf { it.closingCredit }
+                                    val noPhoneCnt = customers.count { !it.hasContact }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "গ্রাহক সারাংশ (${customers.size} লোডকৃত)" else "Customers (${customers.size} loaded)",
+                                        subtitle = if (bn) "মোট ম্যাচিং: $totalCount" else "Total matching: $totalCount",
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric("Dr", Formatters.money(drSum), MaterialTheme.colorScheme.error),
+                                            ArchiveSummaryMetric("Cr", Formatters.money(crSum), semantic.success),
+                                            ArchiveSummaryMetric(if (bn) "ফোন নেই" else "No Contact", "$noPhoneCnt", semantic.warning)
+                                        )
+                                    )
+                                }
                                 items(customers, key = { it.id }) { c ->
                                     val isCr = c.closingCredit > 0.0
                                     val netAmt = if (isCr) c.closingCredit else c.closingDebit
+                                    val badges = buildList {
+                                        add("Op: ${Formatters.money(c.openingBalance)}" to false)
+                                        if (!c.hasContact) add((if (bn) "কন্টাক্ট নেই" else "Missing Contact") to true)
+                                        add((if (bn) "লেজার দেখুন" else "Tap for history") to false)
+                                    }
                                     ArchiveRowCard(
                                         title = c.name,
                                         subtitle = listOfNotNull(c.mobile ?: c.phone, c.address, c.accountGroup).joinToString(" • ").ifBlank { "-" },
                                         amountText = if (netAmt > 0.0) "${Formatters.money(netAmt)} ${if (isCr) "Cr" else "Dr"}" else Formatters.money(0.0),
                                         amountColor = if (isCr) semantic.success else if (c.closingDebit > 0.0) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        badge = "Op: ${Formatters.money(c.openingBalance)}"
+                                        badges = badges,
+                                        onClick = {
+                                            custDrillName = c.name
+                                            custDrillSub = "Op: ${Formatters.money(c.openingBalance)} · Closing: ${Formatters.money(netAmt)} ${if (isCr) "Cr" else "Dr"}"
+                                            custDrillLoading = true
+                                            custDrillError = null
+                                            custDrillSales = emptyList()
+                                            custDrillReceivables = emptyList()
+                                            scope.launch {
+                                                try {
+                                                    custDrillSales = archiveClient.fetchCustomerSalesInvoices(c.id, c.name)
+                                                    custDrillReceivables = archiveClient.fetchCustomerReceivables(c.id, c.name)
+                                                } catch (e: Exception) {
+                                                    custDrillError = e.message
+                                                } finally {
+                                                    custDrillLoading = false
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
@@ -586,11 +1033,57 @@ fun TroyeeArchiveScreen(
                                         subtitle = listOfNotNull(s.mobile ?: s.phone, s.address, s.balanceNote).joinToString(" • ").ifBlank { s.accountGroup ?: "-" },
                                         amountText = bal,
                                         amountColor = MaterialTheme.colorScheme.primary,
-                                        badge = s.accountGroup
+                                        badges = listOfNotNull(
+                                            s.accountGroup?.let { it to false },
+                                            (if (bn) "ইনভয়েস দেখুন" else "Tap for invoices") to false
+                                        ),
+                                        onClick = {
+                                            supDrillName = s.name
+                                            supDrillSub = s.accountGroup ?: "Sundry Creditors"
+                                            supDrillLoading = true
+                                            supDrillError = null
+                                            supDrillPurchases = emptyList()
+                                            supDrillSales = emptyList()
+                                            scope.launch {
+                                                try {
+                                                    supDrillPurchases = archiveClient.fetchSupplierPurchaseInvoices(s.id, s.name)
+                                                    supDrillSales = archiveClient.fetchSupplierSalesInvoices(s.id, s.name)
+                                                } catch (e: Exception) {
+                                                    supDrillError = e.message
+                                                } finally {
+                                                    supDrillLoading = false
+                                                }
+                                            }
+                                        }
                                     )
                                 }
                             }
                             ArchiveTab.TRIAL_BALANCE -> {
+                                item(key = "tb_summary") {
+                                    val clDr = trialBalance.sumOf { it.closingDebit }
+                                    val clCr = trialBalance.sumOf { it.closingCredit }
+                                    val txDr = trialBalance.sumOf { it.transactionDebit }
+                                    val txCr = trialBalance.sumOf { it.transactionCredit }
+                                    val clDiff = abs(clDr - clCr)
+                                    val txDiff = abs(txDr - txCr)
+                                    val balanced = clDiff < 0.05 && txDiff < 0.05
+                                    val period = trialBalance.firstOrNull { !it.periodTo.isNullOrBlank() }?.let {
+                                        "${it.periodFrom ?: "-"} – ${it.periodTo ?: "-"}"
+                                    }
+                                    ArchiveSummaryTotalsCard(
+                                        title = if (bn) "ট্রায়াল ব্যালেন্স সারসংক্ষেপ" else "Trial Balance Totals",
+                                        subtitle = period,
+                                        metrics = listOf(
+                                            ArchiveSummaryMetric("Cl Dr", Formatters.money(clDr), MaterialTheme.colorScheme.primary),
+                                            ArchiveSummaryMetric("Cl Cr", Formatters.money(clCr), semantic.success),
+                                            ArchiveSummaryMetric("Tx Dr", Formatters.money(txDr)),
+                                            ArchiveSummaryMetric("Tx Cr", Formatters.money(txCr))
+                                        ),
+                                        badgeLabel = if (balanced) (if (bn) "মিলেছে" else "Balanced") else (if (bn) "পার্থক্য" else "Diff"),
+                                        badgeOk = balanced,
+                                        badgeDiffText = "Δ ${Formatters.money(clDiff)}"
+                                    )
+                                }
                                 items(trialBalance, key = { it.id }) { tb ->
                                     val isDr = tb.closingDebit >= tb.closingCredit
                                     val amt = if (isDr) tb.closingDebit else tb.closingCredit
@@ -603,13 +1096,11 @@ fun TroyeeArchiveScreen(
                                 }
                             }
                             ArchiveTab.FINANCIALS -> {
-                                items(financialRows, key = { it.id }) { f ->
-                                    ArchiveRowCard(
-                                        title = f.lineName,
-                                        subtitle = listOfNotNull(f.reportName, f.section, f.side).joinToString(" · "),
-                                        amountText = f.amount?.let { Formatters.money(it) } ?: "-",
-                                        amountColor = if (f.isTotal) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                        highlight = f.isTotal
+                                item(key = "formatted_financial_statement") {
+                                    FormattedFinancialStatementCard(
+                                        statementType = selectedStatement,
+                                        allLines = financialRows,
+                                        bn = bn
                                     )
                                 }
                             }
@@ -618,11 +1109,19 @@ fun TroyeeArchiveScreen(
                                     items(groupSummaries, key = { it.id }) { g ->
                                         val isDr = g.closingDebit >= g.closingCredit
                                         val amt = if (isDr) g.closingDebit else g.closingCredit
+                                        val typeBadge = g.summaryType?.let {
+                                            when (it) {
+                                                "transaction_and_closing" -> if (bn) "লেনদেন ও ক্লোজিং" else "Tx & Closing"
+                                                "closing_only" -> if (bn) "শুধু ক্লোজিং" else "Closing Only"
+                                                else -> it
+                                            }
+                                        }
                                         ArchiveRowCard(
                                             title = g.ledgerName,
                                             subtitle = "${g.accountGroup} · Tx Dr: ${Formatters.money(g.transactionDebit)} | Cr: ${Formatters.money(g.transactionCredit)}",
                                             amountText = "${Formatters.money(amt)} ${if (isDr) "Dr" else "Cr"}",
-                                            amountColor = if (isDr) MaterialTheme.colorScheme.primary else semantic.success
+                                            amountColor = if (isDr) MaterialTheme.colorScheme.primary else semantic.success,
+                                            badge = typeBadge
                                         )
                                     }
                                 } else {
@@ -662,6 +1161,7 @@ fun TroyeeArchiveScreen(
         }
     }
 
+    // Invoice Detail Dialog (with View Voucher + PDF/Print)
     if (invoiceDialogTitle != null) {
         ArchiveInvoiceDetailDialog(
             title = invoiceDialogTitle.orEmpty(),
@@ -670,10 +1170,27 @@ fun TroyeeArchiveScreen(
             error = invoiceDialogError,
             items = invoiceDialogItems,
             bn = bn,
+            onViewVoucher = invoiceDialogVoucherId?.takeIf { it.isNotBlank() }?.let { vid ->
+                {
+                    val sub = invoiceDialogSub
+                    invoiceDialogTitle = null
+                    openVoucherDialogById(vid, "Linked Voucher", sub)
+                }
+            },
+            onPrint = {
+                TroyeeExportHelper.printArchiveInvoice(
+                    context = context,
+                    company = companyInfo,
+                    title = invoiceDialogTitle.orEmpty(),
+                    subtitle = invoiceDialogSub,
+                    items = invoiceDialogItems
+                )
+            },
             onDismiss = { invoiceDialogTitle = null }
         )
     }
 
+    // Voucher Detail Dialog (with PDF/Print)
     if (voucherDialogTitle != null) {
         ArchiveVoucherDetailDialog(
             title = voucherDialogTitle.orEmpty(),
@@ -682,21 +1199,101 @@ fun TroyeeArchiveScreen(
             error = voucherDialogError,
             lines = voucherDialogLines,
             bn = bn,
+            onPrint = {
+                TroyeeExportHelper.printArchiveVoucher(
+                    context = context,
+                    company = companyInfo,
+                    title = voucherDialogTitle.orEmpty(),
+                    subtitle = voucherDialogSub,
+                    lines = voucherDialogLines
+                )
+            },
             onDismiss = { voucherDialogTitle = null }
+        )
+    }
+
+    // Cross-entity Drill-Down Dialogs
+    if (custDrillName != null) {
+        CustomerHistoryDrilldownDialog(
+            customerName = custDrillName.orEmpty(),
+            summarySubtitle = custDrillSub,
+            loading = custDrillLoading,
+            error = custDrillError,
+            salesInvoices = custDrillSales,
+            receivables = custDrillReceivables,
+            bn = bn,
+            onOpenSalesInvoice = { inv ->
+                custDrillName = null
+                openSalesInvoiceDetail(inv)
+            },
+            onDismiss = { custDrillName = null }
+        )
+    }
+
+    if (supDrillName != null) {
+        SupplierHistoryDrilldownDialog(
+            supplierName = supDrillName.orEmpty(),
+            summarySubtitle = supDrillSub,
+            loading = supDrillLoading,
+            error = supDrillError,
+            purchaseInvoices = supDrillPurchases,
+            salesInvoicesAsParty = supDrillSales,
+            bn = bn,
+            onOpenPurchaseInvoice = { inv ->
+                supDrillName = null
+                openPurchaseInvoiceDetail(inv)
+            },
+            onOpenSalesInvoice = { inv ->
+                supDrillName = null
+                openSalesInvoiceDetail(inv)
+            },
+            onDismiss = { supDrillName = null }
+        )
+    }
+
+    if (prodDrillName != null) {
+        ProductMovementDrilldownDialog(
+            productName = prodDrillName.orEmpty(),
+            summarySubtitle = prodDrillSub,
+            loading = prodDrillLoading,
+            error = prodDrillError,
+            salesLines = prodDrillSales,
+            purchaseLines = prodDrillPurchases,
+            bn = bn,
+            onDismiss = { prodDrillName = null }
+        )
+    }
+
+    if (showVoucherImportDialog && onBulkImportVouchersExcel != null) {
+        VoucherExcelImportDialog(
+            busy = busy,
+            onDismiss = { showVoucherImportDialog = false },
+            onConfirmImport = { lines ->
+                onBulkImportVouchersExcel(lines) {
+                    showVoucherImportDialog = false
+                }
+            },
+            onShowToast = onShowToast
         )
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ArchiveRowCard(
     title: String,
     subtitle: String,
     amountText: String,
-    amountColor: androidx.compose.ui.graphics.Color,
+    amountColor: Color,
     badge: String? = null,
+    badges: List<Pair<String, Boolean>> = emptyList(),
     highlight: Boolean = false,
     onClick: (() -> Unit)? = null
 ) {
+    val semantic = LocalSemanticColors.current
+    val resolvedBadges = remember(badge, badges) {
+        if (badges.isNotEmpty()) badges else listOfNotNull(badge?.takeIf { it.isNotBlank() }?.let { it to false })
+    }
     val cardMod = Modifier
         .fillMaxWidth()
         .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
@@ -741,12 +1338,19 @@ private fun ArchiveRowCard(
                     color = amountColor
                 )
             }
-            if (!badge.isNullOrBlank()) {
-                StatusPill(
-                    text = badge,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    contentColor = MaterialTheme.colorScheme.onSecondaryContainer
-                )
+            if (resolvedBadges.isNotEmpty()) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    resolvedBadges.forEach { (label, isWarning) ->
+                        StatusPill(
+                            text = label,
+                            containerColor = if (isWarning) semantic.warningContainer else MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = if (isWarning) semantic.warning else MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+                }
             }
         }
     }

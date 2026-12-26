@@ -1,0 +1,408 @@
+package com.example.ui.components
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.example.domain.TroyeeInvoiceItemRow
+import com.example.domain.TroyeePurchaseInvoiceRow
+import com.example.domain.TroyeeReceivableRow
+import com.example.domain.TroyeeSalesInvoiceRow
+import com.example.ui.theme.LocalSemanticColors
+import com.example.util.Formatters
+
+@Composable
+fun CustomerHistoryDrilldownDialog(
+    customerName: String,
+    summarySubtitle: String,
+    loading: Boolean,
+    error: String?,
+    salesInvoices: List<TroyeeSalesInvoiceRow>,
+    receivables: List<TroyeeReceivableRow>,
+    bn: Boolean,
+    onOpenSalesInvoice: (TroyeeSalesInvoiceRow) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val semantic = LocalSemanticColors.current
+    var tab by remember { mutableIntStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(customerName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    summarySubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        label = { Text(if (bn) "বিক্রয় (${salesInvoices.size})" else "Sales (${salesInvoices.size})") }
+                    )
+                    FilterChip(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        label = { Text(if (bn) "রিসিভেবল (${receivables.size})" else "Receivables (${receivables.size})") }
+                    )
+                }
+                when {
+                    loading -> Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) { CircularProgressIndicator() }
+                    error != null -> Text(error, color = MaterialTheme.colorScheme.error)
+                    tab == 0 -> {
+                        if (salesInvoices.isEmpty()) {
+                            Text(if (bn) "কোনো বিক্রয় ইনভয়েস পাওয়া যায়নি।" else "No sales invoices found.")
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(salesInvoices, key = { it.id }) { inv ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onOpenSalesInvoice(inv) }
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("#${inv.invoiceNo}", fontWeight = FontWeight.SemiBold)
+                                            Text(
+                                                Formatters.money(inv.totalAmount),
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                        }
+                                        Text(
+                                            "${inv.invoiceDate ?: "-"} · ${inv.totalQty} pcs",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(top = 6.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        if (receivables.isEmpty()) {
+                            Text(if (bn) "কোনো রিসিভেবল এন্ট্রি পাওয়া যায়নি।" else "No receivable entries found.")
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(receivables, key = { it.id }) { r ->
+                                    val isDr = r.debit > 0.0
+                                    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text(
+                                                listOfNotNull(r.billDate, r.billNo?.let { "Bill #$it" }).joinToString(" · ").ifBlank { "-" },
+                                                fontWeight = FontWeight.SemiBold,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                            Text(
+                                                "${if (isDr) "Dr " else "Cr "}${Formatters.money(if (isDr) r.debit else r.credit)}",
+                                                fontWeight = FontWeight.Bold,
+                                                color = if (isDr) MaterialTheme.colorScheme.error else semantic.success,
+                                                style = MaterialTheme.typography.bodySmall
+                                            )
+                                        }
+                                        val sub = listOfNotNull(
+                                            r.voucherNo?.let { "V #$it" },
+                                            r.overdueDays?.takeIf { it > 0 }?.let { "${it}d overdue" },
+                                            if (r.receiptDateWasSentinel) (if (bn) "রিসিপ্ট ডেট নেই" else "No rcpt date") else null
+                                        ).joinToString(" · ")
+                                        if (sub.isNotBlank()) {
+                                            Text(sub, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                        }
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(top = 6.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(if (bn) "বন্ধ করুন" else "Close") }
+        }
+    )
+}
+
+@Composable
+fun SupplierHistoryDrilldownDialog(
+    supplierName: String,
+    summarySubtitle: String,
+    loading: Boolean,
+    error: String?,
+    purchaseInvoices: List<TroyeePurchaseInvoiceRow>,
+    salesInvoicesAsParty: List<TroyeeSalesInvoiceRow>,
+    bn: Boolean,
+    onOpenPurchaseInvoice: (TroyeePurchaseInvoiceRow) -> Unit,
+    onOpenSalesInvoice: (TroyeeSalesInvoiceRow) -> Unit,
+    onDismiss: () -> Unit
+) {
+    val semantic = LocalSemanticColors.current
+    var tab by remember { mutableIntStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(supplierName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    summarySubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        label = { Text(if (bn) "ক্রয় (${purchaseInvoices.size})" else "Purchases (${purchaseInvoices.size})") }
+                    )
+                    if (salesInvoicesAsParty.isNotEmpty()) {
+                        FilterChip(
+                            selected = tab == 1,
+                            onClick = { tab = 1 },
+                            label = { Text(if (bn) "সেলস পার্টি (${salesInvoicesAsParty.size})" else "As Sales (${salesInvoicesAsParty.size})") }
+                        )
+                    }
+                }
+                when {
+                    loading -> Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) { CircularProgressIndicator() }
+                    error != null -> Text(error, color = MaterialTheme.colorScheme.error)
+                    tab == 0 -> {
+                        if (purchaseInvoices.isEmpty()) {
+                            Text(if (bn) "কোনো ক্রয় ইনভয়েস পাওয়া যায়নি।" else "No purchase invoices found.")
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                items(purchaseInvoices, key = { it.id }) { inv ->
+                                    Column(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .clickable { onOpenPurchaseInvoice(inv) }
+                                            .padding(vertical = 4.dp)
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.fillMaxWidth(),
+                                            horizontalArrangement = Arrangement.SpaceBetween
+                                        ) {
+                                            Text("#${inv.invoiceNo}", fontWeight = FontWeight.SemiBold)
+                                            Text(
+                                                Formatters.money(inv.totalAmount),
+                                                fontWeight = FontWeight.Bold,
+                                                color = semantic.warning
+                                            )
+                                        }
+                                        Text(
+                                            "${inv.invoiceDate ?: "-"} · ${inv.totalQty} pcs",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                        HorizontalDivider(
+                                            modifier = Modifier.padding(top = 6.dp),
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    else -> {
+                        LazyColumn(
+                            modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            items(salesInvoicesAsParty, key = { it.id }) { inv ->
+                                Column(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .clickable { onOpenSalesInvoice(inv) }
+                                        .padding(vertical = 4.dp)
+                                ) {
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween
+                                    ) {
+                                        Text("#${inv.invoiceNo}", fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            Formatters.money(inv.totalAmount),
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Text(
+                                        "${inv.invoiceDate ?: "-"} · ${inv.totalQty} pcs",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                    HorizontalDivider(
+                                        modifier = Modifier.padding(top = 6.dp),
+                                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(if (bn) "বন্ধ করুন" else "Close") }
+        }
+    )
+}
+
+@Composable
+fun ProductMovementDrilldownDialog(
+    productName: String,
+    summarySubtitle: String,
+    loading: Boolean,
+    error: String?,
+    salesLines: List<TroyeeInvoiceItemRow>,
+    purchaseLines: List<TroyeeInvoiceItemRow>,
+    bn: Boolean,
+    onDismiss: () -> Unit
+) {
+    val semantic = LocalSemanticColors.current
+    var tab by remember { mutableIntStateOf(0) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(productName, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Text(
+                    summarySubtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FilterChip(
+                        selected = tab == 0,
+                        onClick = { tab = 0 },
+                        label = { Text(if (bn) "বিক্রয় (${salesLines.size})" else "Sales (${salesLines.size})") }
+                    )
+                    FilterChip(
+                        selected = tab == 1,
+                        onClick = { tab = 1 },
+                        label = { Text(if (bn) "ক্রয় (${purchaseLines.size})" else "Purchases (${purchaseLines.size})") }
+                    )
+                }
+                val activeList = if (tab == 0) salesLines else purchaseLines
+                when {
+                    loading -> Row(
+                        modifier = Modifier.fillMaxWidth().padding(16.dp),
+                        horizontalArrangement = Arrangement.Center
+                    ) { CircularProgressIndicator() }
+                    error != null -> Text(error, color = MaterialTheme.colorScheme.error)
+                    activeList.isEmpty() -> Text(if (bn) "কোনো মুভমেন্ট পাওয়া যায়নি।" else "No movements found.")
+                    else -> LazyColumn(
+                        modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        items(activeList, key = { it.id }) { line ->
+                            Column(modifier = Modifier.fillMaxWidth().padding(vertical = 3.dp)) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.Top
+                                ) {
+                                    Text(
+                                        line.partyName ?: "#${line.invoiceNo}",
+                                        fontWeight = FontWeight.SemiBold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis,
+                                        modifier = Modifier.weight(1f).padding(end = 6.dp)
+                                    )
+                                    Text(
+                                        Formatters.money(line.lineTotal),
+                                        fontWeight = FontWeight.Bold,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (tab == 0) MaterialTheme.colorScheme.primary else semantic.warning
+                                    )
+                                }
+                                Text(
+                                    text = listOfNotNull(
+                                        line.invoiceDate,
+                                        "#${line.invoiceNo}",
+                                        "${line.qty} ${line.unit ?: "pcs"} × ${Formatters.money(line.rate)}"
+                                    ).joinToString(" · "),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                HorizontalDivider(
+                                    modifier = Modifier.padding(top = 6.dp),
+                                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(if (bn) "বন্ধ করুন" else "Close") }
+        }
+    )
+}

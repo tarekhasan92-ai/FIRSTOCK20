@@ -916,12 +916,20 @@ private fun FirozaMainShell(
                                     onManageRecord = { table, id, act, vals, reason ->
                                         viewModel.manageBusinessRecord(table, id, act, vals, reason, doneMsg)
                                     },
+                                    onBulkImportVouchersExcel = { lines, onDone ->
+                                        viewModel.importVouchersFromExcel(lines) { onDone() }
+                                    },
                                     onShowToast = { viewModel.showMessage(it) }
                                 )
                             }
                             AppRoute.ARCHIVE -> {
                                 TroyeeArchiveScreen(
-                                    onOpenSettings = { navigateTo(AppRoute.SETTINGS) }
+                                    busy = busy,
+                                    onBulkImportVouchersExcel = { lines, onDone ->
+                                        viewModel.importVouchersFromExcel(lines) { onDone() }
+                                    },
+                                    onOpenSettings = { navigateTo(AppRoute.SETTINGS) },
+                                    onShowToast = { viewModel.showMessage(it) }
                                 )
                             }
                             AppRoute.USER_ACCESS -> {

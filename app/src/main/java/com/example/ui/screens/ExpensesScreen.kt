@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Category
 import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.UploadFile
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -52,8 +53,10 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.data.local.ExpenseEntity
 import com.example.data.local.UserEntity
+import com.example.domain.BulkVoucherImportLine
 import com.example.domain.CurrentUser
 import com.example.domain.RecordUpdateValues
+import com.example.ui.components.VoucherExcelImportDialog
 import com.example.i18n.AppLang
 import com.example.i18n.LocalAppLang
 import com.example.i18n.StrKey
@@ -99,6 +102,7 @@ fun ExpensesScreen(
         note: String?
     ) -> Unit,
     onManageRecord: (table: String, id: String, action: String, values: RecordUpdateValues?, reason: String) -> Unit,
+    onBulkImportVouchersExcel: ((lines: List<BulkVoucherImportLine>, onDone: () -> Unit) -> Unit)? = null,
     onShowToast: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -118,6 +122,7 @@ fun ExpensesScreen(
     var filterCat by remember { mutableStateOf("all") }
     var editTarget by remember { mutableStateOf<ExpenseEntity?>(null) }
     var deleteTarget by remember { mutableStateOf<ExpenseEntity?>(null) }
+    var showVoucherImportDialog by remember { mutableStateOf(false) }
 
     @Composable
     fun categoryLabel(key: String): String = when (key) {
@@ -335,6 +340,19 @@ fun ExpensesScreen(
                         colors = firozaFieldColors(),
                         modifier = Modifier.weight(1f).testTag("expense_search_input")
                     )
+                    if (user.isAdmin && onBulkImportVouchersExcel != null) {
+                        OutlinedButton(
+                            onClick = { showVoucherImportDialog = true },
+                            shape = FirozaButtonShape,
+                            contentPadding = PaddingValues(horizontal = 12.dp),
+                            modifier = Modifier.height(56.dp).testTag("expense_voucher_excel_btn")
+                        ) {
+                            Icon(
+                                Icons.Default.UploadFile,
+                                contentDescription = if (lang == AppLang.BN) "ভাউচার এক্সেল ইমপোর্ট" else "Import Voucher Excel"
+                            )
+                        }
+                    }
                     OutlinedButton(
                         onClick = { exportLauncher.launch("firoza_expenses.csv") },
                         shape = FirozaButtonShape,
@@ -463,6 +481,19 @@ fun ExpensesScreen(
                 onManageRecord("expenses", e.id, "delete", null, reason)
                 deleteTarget = null
             }
+        )
+    }
+
+    if (showVoucherImportDialog && onBulkImportVouchersExcel != null) {
+        VoucherExcelImportDialog(
+            busy = busy,
+            onDismiss = { showVoucherImportDialog = false },
+            onConfirmImport = { lines ->
+                onBulkImportVouchersExcel(lines) {
+                    showVoucherImportDialog = false
+                }
+            },
+            onShowToast = onShowToast
         )
     }
 }

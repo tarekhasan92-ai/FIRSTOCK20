@@ -30,6 +30,9 @@ data class TroyeeSalesInvoiceRow(
     val invoiceNo: String,
     val invoiceDate: String?,
     val partyName: String,
+    val customerId: String? = null,
+    val supplierId: String? = null,
+    val voucherId: String? = null,
     val totalQty: Int,
     val bonusQty: Int,
     val grossAmount: Double,
@@ -43,6 +46,9 @@ data class TroyeePurchaseInvoiceRow(
     val invoiceNo: String,
     val invoiceDate: String?,
     val partyName: String,
+    val customerId: String? = null,
+    val supplierId: String? = null,
+    val voucherId: String? = null,
     val totalQty: Int,
     val bonusQty: Int,
     val grossAmount: Double,
@@ -55,6 +61,9 @@ data class TroyeeInvoiceItemRow(
     val id: String,
     val invoiceId: String,
     val invoiceNo: String,
+    val invoiceDate: String? = null,
+    val partyName: String? = null,
+    val productId: String? = null,
     val productName: String,
     val qty: Int,
     val unit: String?,
@@ -87,12 +96,14 @@ data class TroyeeVoucherLineRow(
 
 data class TroyeeReceivableRow(
     val id: String,
+    val customerId: String? = null,
     val partyName: String,
     val voucherNo: String?,
     val billNo: String?,
     val billDate: String?,
     val dueDate: String?,
     val receiptDate: String?,
+    val receiptDateWasSentinel: Boolean = false,
     val debit: Double,
     val credit: Double,
     val balanceAmount: Double?,
@@ -107,6 +118,7 @@ data class TroyeeCashBookRow(
     val particularName: String?,
     val voucherType: String?,
     val voucherNo: String?,
+    val voucherId: String? = null,
     val debit: Double,
     val credit: Double
 )
@@ -124,7 +136,10 @@ data class TroyeeCustomerRow(
     val closingDebit: Double,
     val closingCredit: Double,
     val balanceType: String?
-)
+) {
+    val hasContact: Boolean
+        get() = !phone.isNullOrBlank() || !mobile.isNullOrBlank()
+}
 
 data class TroyeeSupplierRow(
     val id: String,
@@ -171,6 +186,8 @@ data class TroyeeTrialBalanceRow(
     val id: String,
     val accountGroup: String,
     val ledgerName: String,
+    val periodFrom: String? = null,
+    val periodTo: String? = null,
     val openingDebit: Double,
     val openingCredit: Double,
     val transactionDebit: Double,
@@ -187,6 +204,9 @@ data class TroyeeFinancialReportLine(
     val lineName: String,
     val amount: Double?,
     val isTotal: Boolean,
+    val amountSource: String? = null,
+    val periodFrom: String? = null,
+    val periodTo: String? = null,
     val sortOrder: Int
 )
 
@@ -194,6 +214,7 @@ data class TroyeeAccountGroupSummaryRow(
     val id: String,
     val accountGroup: String,
     val ledgerName: String,
+    val summaryType: String? = null,
     val openingBalance: Double,
     val transactionDebit: Double,
     val transactionCredit: Double,
@@ -201,8 +222,66 @@ data class TroyeeAccountGroupSummaryRow(
     val closingCredit: Double
 )
 
+// Phase 2 analytics & validation models
+data class TroyeeMonthlyTrendPoint(
+    val monthKey: String,
+    val sales: Double,
+    val purchases: Double,
+    val collections: Double
+)
+
+data class TroyeeAgeingBucket(
+    val label: String,
+    val count: Int,
+    val amount: Double
+)
+
+data class TroyeeTopRankItem(
+    val name: String,
+    val amount: Double,
+    val qty: Int = 0,
+    val subLabel: String? = null
+)
+
+data class TroyeeAnalyticsBundle(
+    val monthlyTrends: List<TroyeeMonthlyTrendPoint>,
+    val ageingBuckets: List<TroyeeAgeingBucket>,
+    val topCustomersByDue: List<TroyeeTopRankItem>,
+    val topCustomersBySales: List<TroyeeTopRankItem>,
+    val topProductsByOutward: List<TroyeeTopRankItem>,
+    val totalSales: Double,
+    val totalPurchases: Double,
+    val totalCollections: Double,
+    val overdueRowCount: Int,
+    val sentinelDateCount: Int
+)
+
+data class BankLoanCapitalItem(
+    val name: String,
+    val group: String,
+    val amount: Double,
+    val isDebit: Boolean,
+    val isCrossRef: Boolean
+)
+
+data class ArchiveValidationCheck(
+    val check: String,
+    val expected: Double,
+    val actual: Double,
+    val difference: Double,
+    val isOk: Boolean,
+    val note: String
+)
+
+data class ArchiveQualityNote(
+    val severity: String, // "important", "warning", "info"
+    val issueEn: String,
+    val issueBn: String
+)
+
 enum class ArchiveTab(val bnLabel: String, val enLabel: String) {
     OVERVIEW("সারাংশ ও রিকন", "Overview"),
+    ANALYTICS("চার্ট ও ব্যাংক", "Charts & Bank"),
     SALES("বিক্রয় ইনভয়েস", "Sales Inv"),
     PURCHASES("ক্রয় ইনভয়েস", "Purchase Inv"),
     VOUCHERS("ভাউচার / ডে-বুক", "Vouchers"),
@@ -213,5 +292,44 @@ enum class ArchiveTab(val bnLabel: String, val enLabel: String) {
     SUPPLIERS("সাপ্লায়ার", "Suppliers"),
     TRIAL_BALANCE("ট্রায়াল ব্যালেন্স", "Trial Bal"),
     FINANCIALS("আর্থিক রিপোর্ট", "Reports"),
-    LEDGERS("লেজার ও গ্রুপ", "Ledgers")
+    LEDGERS("লেজার ও গ্রুপ", "Ledgers"),
+    VALIDATION("ডাটা কোয়ালিটি", "Data Quality")
+}
+
+enum class FinancialStatementType(
+    val dbName: String,
+    val bnLabel: String,
+    val enLabel: String
+) {
+    BALANCE_SHEET("balance_sheet", "ব্যালেন্স শিট", "Balance Sheet"),
+    PROFIT_AND_LOSS("profit_and_loss", "লাভ-ক্ষতি", "Profit & Loss"),
+    TRADING_ACCOUNT("trading_account", "ট্রেডিং একাউন্ট", "Trading A/c"),
+    CASH_FLOW("cash_flow", "ক্যাশ ফ্লো", "Cash Flow")
+}
+
+enum class ArchiveVoucherType(
+    val dbValue: String?,
+    val bnLabel: String,
+    val enLabel: String
+) {
+    ALL(null, "সব", "All"),
+    RECEIPT("receipt", "রিসিপ্ট", "Receipt"),
+    SALES_INVOICE("sales_invoice", "সেলস", "Sales"),
+    PAYMENT("payment", "পেমেন্ট", "Payment"),
+    JOURNAL("journal", "জার্নাল", "Journal"),
+    PURCHASE_INVOICE("purchase_invoice", "পারচেজ", "Purchase"),
+    SALES_RETURN("sales_return", "রিটার্ন", "Return")
+}
+
+enum class ArchiveReceivableFilter(
+    val bnLabel: String,
+    val enLabel: String
+) {
+    ALL("সব", "All"),
+    OVERDUE("মেয়াদোত্তীর্ণ", "Overdue"),
+    BUCKET_0_30("১–৩০ দিন", "1–30d"),
+    BUCKET_31_60("৩১–৬০ দিন", "31–60d"),
+    BUCKET_61_90("৬১–৯০ দিন", "61–90d"),
+    BUCKET_90_PLUS("৯০+ দিন", "90+d"),
+    MISSING_RECEIPT_DATE("রিসিপ্ট ডেট নেই", "No Rcpt Date")
 }
