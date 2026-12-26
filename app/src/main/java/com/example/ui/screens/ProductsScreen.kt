@@ -222,6 +222,7 @@ fun ProductsScreen(
     var editTarget by remember { mutableStateOf<ProductStockRow?>(null) }
     var deleteTarget by remember { mutableStateOf<ProductStockRow?>(null) }
     var imeiConvertTarget by remember { mutableStateOf<ProductStockRow?>(null) }
+    var movementTarget by remember { mutableStateOf<ProductStockRow?>(null) }
 
     val imeisByProduct = remember(imeis) { imeis.groupBy { it.productId } }
     val recentSuppliers = remember(receipts) {
@@ -550,6 +551,7 @@ fun ProductsScreen(
                                 },
                                 onOpenHistory = { historyTarget = p },
                                 onConvertToImei = { imeiConvertTarget = p },
+                                onOpenMovement = { movementTarget = p },
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -575,6 +577,7 @@ fun ProductsScreen(
                         },
                         onOpenHistory = { historyTarget = p },
                         onConvertToImei = { imeiConvertTarget = p },
+                        onOpenMovement = { movementTarget = p },
                         modifier = Modifier
                             .widthIn(max = 1120.dp)
                             .fillMaxWidth()
@@ -735,6 +738,14 @@ fun ProductsScreen(
             onShowToast = onShowToast
         )
     }
+
+    movementTarget?.let { p ->
+        com.example.ui.components.ConnectedProductMovementDialog(
+            productName = p.name,
+            bn = LocalAppLang.current == com.example.i18n.AppLang.BN,
+            onDismiss = { movementTarget = null }
+        )
+    }
 }
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -750,6 +761,7 @@ private fun ProductItemCard(
     onReceiveStock: () -> Unit,
     onOpenHistory: () -> Unit,
     onConvertToImei: () -> Unit = {},
+    onOpenMovement: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val semantic = LocalSemanticColors.current
@@ -931,6 +943,20 @@ private fun ProductItemCard(
                                     }
                                 }
                             )
+                            if (isAdmin) {
+                                OutlinedButton(
+                                    onClick = onOpenMovement,
+                                    shape = FirozaButtonShape,
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 8.dp),
+                                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("product_movement_btn_${p.id}")
+                                ) {
+                                    Text(
+                                        text = if (LocalAppLang.current == com.example.i18n.AppLang.BN) "পূর্ণ বিক্রয় ও ক্রয় মুভমেন্ট ইতিহাস" else "Full Sales & Purchase Movement",
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
                             if (isAdmin && !p.isSmartphone && p.stockQty > 0) {
                                 OutlinedButton(
                                     onClick = onConvertToImei,

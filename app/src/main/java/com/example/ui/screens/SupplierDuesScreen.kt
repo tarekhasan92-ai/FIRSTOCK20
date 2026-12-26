@@ -131,6 +131,7 @@ fun SupplierDuesScreen(
     var expandedSupplier by remember { mutableStateOf<String?>(null) }
 
     var purchaseReturnSupplier by remember { mutableStateOf<String?>(null) }
+    var historySupplier by remember { mutableStateOf<String?>(null) }
     var editPayment by remember { mutableStateOf<SupplierLedgerEntry?>(null) }
     var deletePayment by remember { mutableStateOf<SupplierLedgerEntry?>(null) }
 
@@ -208,15 +209,15 @@ fun SupplierDuesScreen(
                 ) {
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            text = if (bn) "ট্রয়ী ক্লোজিং স্টক ভ্যালুয়েশন সাপ্লায়ার বাকিতে যোগ হয়নি" else "Troyee closing stock valuation is excluded from payables",
+                            text = if (bn) "ক্লোজিং স্টক ভ্যালুয়েশন সাপ্লায়ার বাকিতে যোগ হয়নি" else "Closing stock valuation is excluded from payables",
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             text = if (bn) {
-                                "আগের ৭ জন সাপ্লায়ার, ক্রয় ইনভয়েস ও মোট Sundry Creditors (৳৬৬,৬১,২৪৫.১০ Cr) দেখতে আর্কাইভ খুলুন।"
+                                "৭ জন সাপ্লায়ারের পূর্ণ ক্রয় ইনভয়েস ও মোট Sundry Creditors (৳৬৬,৬১,২৪৫.১০ Cr) দেখতে হিসাব ও লেজার খুলুন।"
                             } else {
-                                "Open Archive to view the 7 migrated suppliers, purchase invoices, and Trial Balance Sundry Creditors (৳6,661,245.10 Cr)."
+                                "Open Accounts & Ledger for all 7 suppliers' purchase invoices and Sundry Creditors (৳6,661,245.10 Cr)."
                             },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -227,7 +228,7 @@ fun SupplierDuesScreen(
                         shape = FirozaButtonShape,
                         modifier = Modifier.heightIn(min = 48.dp).testTag("supplier_open_archive_btn")
                     ) {
-                        Text(if (bn) "আর্কাইভ" else "Archive", maxLines = 1)
+                        Text(if (bn) "হিসাব ও লেজার" else "Accounts", maxLines = 1)
                     }
                 }
             }
@@ -548,6 +549,19 @@ fun SupplierDuesScreen(
                                         }
                                     )
 
+                                    OutlinedButton(
+                                        onClick = { historySupplier = sup.supplier },
+                                        shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("supplier_full_history_${sup.supplier}")
+                                    ) {
+                                        Text(
+                                            if (lang == com.example.i18n.AppLang.BN) "পূর্ণ ক্রয় ও লেনদেন ইতিহাস দেখুন" else "View Full Purchase & Sales History",
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
                                     if (sup.due > 0.005) {
                                         Row(
                                             modifier = Modifier.fillMaxWidth(),
@@ -754,6 +768,14 @@ fun SupplierDuesScreen(
         item(key = "bottom_spacer") {
             Spacer(Modifier.height(12.dp))
         }
+    }
+
+    historySupplier?.let { supName ->
+        com.example.ui.components.ConnectedSupplierHistoryDialog(
+            supplierName = supName,
+            bn = lang == com.example.i18n.AppLang.BN,
+            onDismiss = { historySupplier = null }
+        )
     }
 
     editPayment?.let { p ->

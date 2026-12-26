@@ -34,6 +34,7 @@ import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PointOfSale
 import androidx.compose.material.icons.filled.Print
+import androidx.compose.material.icons.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Storefront
@@ -258,6 +259,7 @@ fun RetailersScreen(
     var editPayment by remember { mutableStateOf<RetailerLedgerEntry?>(null) }
     var deletePayment by remember { mutableStateOf<RetailerLedgerEntry?>(null) }
     var deleteSale by remember { mutableStateOf<RetailerLedgerEntry?>(null) }
+    var statementTargetRetailer by remember { mutableStateOf<Pair<RetailerBalanceRow, List<RetailerLedgerEntry>>?>(null) }
 
     val pendingApprovalsCount = remember(approvals) { approvals.count { it.status == "pending" } }
 
@@ -1229,6 +1231,25 @@ fun RetailersScreen(
                                         }
                                     }
 
+                                    OutlinedButton(
+                                        onClick = { statementTargetRetailer = r to ledger },
+                                        shape = FirozaButtonShape,
+                                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("retailer_full_statement_${r.id}")
+                                    ) {
+                                        Icon(Icons.Default.ReceiptLong, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(8.dp))
+                                        Text(
+                                            if (LocalAppLang.current == com.example.i18n.AppLang.BN) {
+                                                "পূর্ণ হিসাব ও লেনদেন ইতিহাস (ইনভয়েস, বিল ও জমা)"
+                                            } else {
+                                                "Full Account Statement (Invoices, Bills & Cash)"
+                                            },
+                                            maxLines = 2,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+
                                     FirozaResponsivePair(
                                         minTwoColumnWidth = 300.dp,
                                         spacing = 8.dp,
@@ -1270,14 +1291,22 @@ fun RetailersScreen(
                                                         ) {
                                                             Column(modifier = Modifier.weight(1f)) {
                                                                 Text(
-                                                                    text = when (e.entryType) {
-                                                                        "sale" -> str(StrKey.sales)
-                                                                        "return" -> str(StrKey.customerReturn)
+                                                                    text = when {
+                                                                        e.isOpeningBalance && e.entryType == "sale" ->
+                                                                            if (LocalAppLang.current == com.example.i18n.AppLang.BN) "প্রারম্ভিক বকেয়া জের (Dr)" else "Opening Balance Checkpoint (Dr)"
+                                                                        e.isOpeningBalance ->
+                                                                            if (LocalAppLang.current == com.example.i18n.AppLang.BN) "প্রারম্ভিক অগ্রিম জের (Cr)" else "Opening Balance Checkpoint (Cr)"
+                                                                        e.entryType == "sale" -> str(StrKey.sales)
+                                                                        e.entryType == "return" -> str(StrKey.customerReturn)
                                                                         else -> str(StrKey.collectPayment)
                                                                     },
                                                                     fontWeight = FontWeight.SemiBold,
                                                                     style = MaterialTheme.typography.bodyMedium,
-                                                                    color = if (e.entryType == "return") semantic.warning else MaterialTheme.colorScheme.onSurface
+                                                                    color = when {
+                                                                        e.isOpeningBalance -> MaterialTheme.colorScheme.primary
+                                                                        e.entryType == "return" -> semantic.warning
+                                                                        else -> MaterialTheme.colorScheme.onSurface
+                                                                    }
                                                                 )
                                                                 Text(
                                                                     listOfNotNull(
@@ -1583,6 +1612,17 @@ fun RetailersScreen(
                     showBulkContactDialog = false
                 }
             }
+        )
+    }
+
+    statementTargetRetailer?.let { (retRow, liveEntries) ->
+        com.example.ui.components.ConnectedCustomerStatementDialog(
+            customerId = retRow.id,
+            customerName = retRow.name,
+            fallbackLiveDue = retRow.due,
+            liveLedgerEntries = liveEntries,
+            bn = LocalAppLang.current == com.example.i18n.AppLang.BN,
+            onDismiss = { statementTargetRetailer = null }
         )
     }
 }

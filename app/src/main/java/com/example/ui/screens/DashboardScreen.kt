@@ -354,8 +354,8 @@ fun DashboardScreen(
                 }
                 add(
                     QuickActionTileSpec(
-                        title = if (bn) "ট্রয়ী আর্কাইভ" else "Troyee Archive",
-                        subtitle = if (bn) "সব পুরোনো হিসাব ও রিপোর্ট" else "All migrated records",
+                        title = if (bn) "হিসাব ও লেজার" else "Accounts & Ledger",
+                        subtitle = if (bn) "পূর্ণ লেনদেন ও আর্থিক রিপোর্ট" else "Full ledger & financial reports",
                         icon = Icons.Default.Assessment,
                         accentColor = secondaryColor,
                         containerColor = secondaryBg,

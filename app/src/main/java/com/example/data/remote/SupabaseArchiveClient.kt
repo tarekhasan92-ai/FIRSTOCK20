@@ -762,6 +762,47 @@ class SupabaseArchiveClient(
         return ArchivePage(items, total, offset, limit)
     }
 
+    suspend fun fetchCustomerCashBookEntries(partyName: String): List<TroyeeCashBookRow> {
+        val cleanName = partyName.trim()
+        if (cleanName.isEmpty()) return emptyList()
+        val (arr, _) = getPaged(
+            "troyee_cash_book_entries",
+            orderBy = "entry_date.desc.nullslast,id.asc",
+            limit = 200,
+            offset = 0,
+            eqFilters = mapOf("particular_name" to cleanName),
+            exactCount = false
+        )
+        val matched = if (arr.length() > 0) {
+            arr
+        } else {
+            val q = sanitizeSearch(cleanName)
+            if (q.isEmpty()) return emptyList()
+            getPaged(
+                "troyee_cash_book_entries",
+                orderBy = "entry_date.desc.nullslast,id.asc",
+                limit = 200,
+                offset = 0,
+                orFilter = "(particular_name.ilike.*$q*)",
+                exactCount = false
+            ).first
+        }
+        return List(matched.length()) { i ->
+            val o = matched.getJSONObject(i)
+            TroyeeCashBookRow(
+                id = o.optString("id"),
+                accountName = o.optString("account_name"),
+                entryDate = optStr(o, "entry_date"),
+                particularName = optStr(o, "particular_name"),
+                voucherType = optStr(o, "voucher_type"),
+                voucherNo = optStr(o, "voucher_no"),
+                voucherId = optStr(o, "voucher_id"),
+                debit = optDbl(o, "debit"),
+                credit = optDbl(o, "credit")
+            )
+        }
+    }
+
     suspend fun fetchStockSummary(query: String, offset: Int, limit: Int = 100): ArchivePage<TroyeeProductSummaryRow> {
         val q = sanitizeSearch(query)
         val orFilter = if (q.isNotEmpty()) "(product_name.ilike.*$q*,product_group.ilike.*$q*)" else null
@@ -814,25 +855,47 @@ class SupabaseArchiveClient(
             orFilter = orFilter,
             rawFilters = raw
         )
-        val items = List(arr.length()) { i ->
-            val o = arr.getJSONObject(i)
-            TroyeeCustomerRow(
-                id = o.optString("id"),
-                name = o.optString("name"),
-                accountGroup = optStr(o, "account_group"),
-                phone = optStr(o, "phone"),
-                mobile = optStr(o, "mobile"),
-                address = optStr(o, "address"),
-                openingBalance = optDbl(o, "opening_balance"),
-                transactionDebit = optDbl(o, "transaction_debit"),
-                transactionCredit = optDbl(o, "transaction_credit"),
-                closingDebit = optDbl(o, "closing_debit"),
-                closingCredit = optDbl(o, "closing_credit"),
-                balanceType = optStr(o, "balance_type")
-            )
-        }
+        val items = List(arr.length()) { i -> parseCustomer(arr.getJSONObject(i)) }
         return ArchivePage(items, total, offset, limit)
     }
+
+    suspend fun fetchCustomerByIdOrName(customerId: String, partyName: String): TroyeeCustomerRow? {
+        val (byId, _) = getPaged(
+            "troyee_customers",
+            orderBy = "id.asc",
+            limit = 1,
+            offset = 0,
+            eqFilters = mapOf("id" to customerId),
+            exactCount = false
+        )
+        if (byId.length() > 0) return parseCustomer(byId.getJSONObject(0))
+        val cleanName = partyName.trim()
+        if (cleanName.isEmpty()) return null
+        val (byName, _) = getPaged(
+            "troyee_customers",
+            orderBy = "id.asc",
+            limit = 1,
+            offset = 0,
+            eqFilters = mapOf("name" to cleanName),
+            exactCount = false
+        )
+        return if (byName.length() > 0) parseCustomer(byName.getJSONObject(0)) else null
+    }
+
+    private fun parseCustomer(o: JSONObject) = TroyeeCustomerRow(
+        id = o.optString("id"),
+        name = o.optString("name"),
+        accountGroup = optStr(o, "account_group"),
+        phone = optStr(o, "phone"),
+        mobile = optStr(o, "mobile"),
+        address = optStr(o, "address"),
+        openingBalance = optDbl(o, "opening_balance"),
+        transactionDebit = optDbl(o, "transaction_debit"),
+        transactionCredit = optDbl(o, "transaction_credit"),
+        closingDebit = optDbl(o, "closing_debit"),
+        closingCredit = optDbl(o, "closing_credit"),
+        balanceType = optStr(o, "balance_type")
+    )
 
     suspend fun fetchSuppliers(query: String): List<TroyeeSupplierRow> {
         val q = sanitizeSearch(query)

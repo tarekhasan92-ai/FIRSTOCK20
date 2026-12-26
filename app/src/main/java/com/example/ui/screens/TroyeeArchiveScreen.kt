@@ -210,6 +210,8 @@ fun TroyeeArchiveScreen(
     var custDrillError by remember { mutableStateOf<String?>(null) }
     var custDrillSales by remember { mutableStateOf<List<TroyeeSalesInvoiceRow>>(emptyList()) }
     var custDrillReceivables by remember { mutableStateOf<List<TroyeeReceivableRow>>(emptyList()) }
+    var custDrillCashBook by remember { mutableStateOf<List<com.example.domain.TroyeeCashBookRow>>(emptyList()) }
+    var custDrillMaster by remember { mutableStateOf<TroyeeCustomerRow?>(null) }
 
     var supDrillName by remember { mutableStateOf<String?>(null) }
     var supDrillSub by remember { mutableStateOf("") }
@@ -628,7 +630,7 @@ fun TroyeeArchiveScreen(
             ) {
                 Column(modifier = Modifier.weight(1f).padding(end = 4.dp)) {
                     Text(
-                        text = if (bn) "ট্রয়ী ২.৪ সুপাবেজ আর্কাইভ" else "Troyee 2.4 Supabase Archive",
+                        text = if (bn) "হিসাব, লেজার ও পূর্ণ লেনদেন" else "Accounts, Ledger & Full History",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         maxLines = 1,
@@ -636,7 +638,7 @@ fun TroyeeArchiveScreen(
                     )
                     Text(
                         text = companyInfo?.let { "${it.name}${it.address?.let { a -> " • $a" } ?: ""}" }
-                            ?: if (bn) "মোট ২৮,৮৪৫টি মাইগ্রেটেড রেকর্ড সরাসরি ক্লাউড থেকে" else "All migrated records directly from Supabase",
+                            ?: if (bn) "মোট ২৮,৮৪৫টি আসল লেনদেন ও খতিয়ান রেকর্ড" else "All live & historical business records from Supabase",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -1192,15 +1194,18 @@ fun TroyeeArchiveScreen(
                                         badges = badges,
                                         onClick = {
                                             custDrillName = c.name
+                                            custDrillMaster = c
                                             custDrillSub = "Op: ${Formatters.money(c.openingBalance)} · Closing: ${Formatters.money(netAmt)} ${if (isCr) "Cr" else "Dr"}"
                                             custDrillLoading = true
                                             custDrillError = null
                                             custDrillSales = emptyList()
                                             custDrillReceivables = emptyList()
+                                            custDrillCashBook = emptyList()
                                             scope.launch {
                                                 try {
                                                     custDrillSales = archiveClient.fetchCustomerSalesInvoices(c.id, c.name)
                                                     custDrillReceivables = archiveClient.fetchCustomerReceivables(c.id, c.name)
+                                                    custDrillCashBook = runCatching { archiveClient.fetchCustomerCashBookEntries(c.name) }.getOrDefault(emptyList())
                                                 } catch (e: Exception) {
                                                     custDrillError = e.message
                                                 } finally {
@@ -1452,6 +1457,15 @@ fun TroyeeArchiveScreen(
 
     // Cross-entity Drill-Down Dialogs
     if (custDrillName != null) {
+        val unified = remember(custDrillName, custDrillMaster, custDrillSales, custDrillCashBook) {
+            com.example.domain.UnifiedStatementBuilder.buildCustomerStatement(
+                customerName = custDrillName.orEmpty(),
+                customerMaster = custDrillMaster,
+                salesInvoices = custDrillSales,
+                cashBookEntries = custDrillCashBook,
+                liveLedgerEntries = emptyList()
+            )
+        }
         CustomerHistoryDrilldownDialog(
             customerName = custDrillName.orEmpty(),
             summarySubtitle = custDrillSub,
@@ -1459,6 +1473,8 @@ fun TroyeeArchiveScreen(
             error = custDrillError,
             salesInvoices = custDrillSales,
             receivables = custDrillReceivables,
+            cashBookEntries = custDrillCashBook,
+            unifiedStatement = unified,
             bn = bn,
             onOpenSalesInvoice = { inv ->
                 custDrillName = null

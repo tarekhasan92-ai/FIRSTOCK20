@@ -1083,7 +1083,7 @@ object I18nDict {
         StrKey.dealerSettlementTaskTitle to ("ডিলার হাউজে বাকি টাকা ও মাল বুঝিয়ে দিন" to "Settle cash & stock at Dealer House"),
         StrKey.dealerSettlementTaskPendingSub to ("টাকা জমা ও অবিক্রীত মাল ফেরত দিলে এই কাজটি শেষ হবে" to "Deposit cash & settle remaining stock to clear this task"),
         StrKey.completedTodayLabel to ("আজ সম্পন্ন হয়েছে" to "Completed today"),
-        StrKey.troyeeArchive to ("ট্রয়ী আর্কাইভ" to "Troyee Archive"),
+        StrKey.troyeeArchive to ("হিসাব ও লেজার" to "Accounts & Ledger"),
         StrKey.collectNowShort to ("আদায়" to "Collect"),
         StrKey.sellNowShort to ("বিক্রি" to "Sell"),
         StrKey.customerDueListAction to ("বকেয়া তালিকা" to "Due List"),

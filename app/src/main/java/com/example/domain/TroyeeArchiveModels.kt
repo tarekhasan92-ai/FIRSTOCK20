@@ -288,7 +288,7 @@ enum class ArchiveTab(val bnLabel: String, val enLabel: String) {
     RECEIVABLES("পাওনা খতিয়ান", "Receivables"),
     CASH_BOOK("ক্যাশ বুক", "Cash Book"),
     STOCK_SUMMARY("স্টক সামারি", "Stock"),
-    CUSTOMERS("গ্রাহক আর্কাইভ", "Customers"),
+    CUSTOMERS("গ্রাহক খতিয়ান", "Customers"),
     SUPPLIERS("সাপ্লায়ার", "Suppliers"),
     TRIAL_BALANCE("ট্রায়াল ব্যালেন্স", "Trial Bal"),
     FINANCIALS("আর্থিক রিপোর্ট", "Reports"),
